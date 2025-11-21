@@ -1,0 +1,94 @@
+{
+  "name": "postnl/api-client-sdk",
+  "description": "Official PHP SDK for PostNL APIs.",
+  "type": "library",
+  "license": "MIT",
+  "authors": [
+    {
+      "name": "PostNL SDK Team",
+      "email": "postnl@example.com",
+      "role": "Developer"
+    }
+  ],
+  "keywords": [
+    "postnl",
+    "api",
+    "sdk",
+    "php",
+    "psr-18",
+    "http-client",
+    "psr-3",
+    "psr-12"
+  ],
+  "homepage": "https://github.com/Postnl-Production/api-client-sdk",
+  "support": {
+    "issues": "https://github.com/Postnl-Production/api-client-sdk/issues",
+    "source": "https://github.com/Postnl-Production/api-client-sdk"
+  },
+  "require": {
+    "php": ">=8.2",
+    "guzzlehttp/guzzle": "^7.8",
+    "psr/log": "^3.0",
+    "psr/http-client": "^1.0",
+    "psr/http-message": "^2.0",
+    "ext-mbstring": "*"
+  },
+  "autoload": {
+    "psr-4": {
+      "Postnl\\Sdk\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Tests\\": "tests/"
+    }
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^10.5",
+    "phpstan/phpstan": "^1.11",
+    "squizlabs/php_codesniffer": "^3.10"
+  },
+  "scripts": {
+    "lint:composer": "composer validate --strict",
+    "security:audit": "composer audit",
+    "lint:cs": "vendor/bin/phpcs --standard=PSR12 src tests",
+    "lint:stan": "vendor/bin/phpstan analyse --configuration=phpstan.neon src tests",
+    "test:unit": "vendor/bin/phpunit --configuration=phpunit.xml --no-coverage",
+    "test:coverage": "vendor/bin/phpunit --configuration=phpunit.xml",
+    "ci": [
+      "echo '🔎 Validating composer.json...'",
+      "@lint:composer",
+      "echo '🛡️  Auditing dependencies...'",
+      "@security:audit",
+      "echo '🎨 Checking code style (PHPCS)...'",
+      "@lint:cs",
+      "echo '🧠 Running static analysis (PHPStan)...'",
+      "@lint:stan",
+      "echo '🧪 Running tests (PHPUnit)...'",
+      "@test:unit"
+    ]
+  },
+  "scripts-descriptions": {
+    "lint:composer": "Strict validation of composer.json",
+    "security:audit": "Audit dependencies for known vulnerabilities",
+    "lint:cs": "Run PHPCS (PSR-12) over src/ and tests/",
+    "lint:stan": "Run PHPStan with phpstan.neon",
+    "test:unit": "Run PHPUnit with phpunit.xml",
+    "test:coverage": "Run PHPUnit with coverage",
+    "ci": "Run full CI pipeline locally"
+  },
+  "config": {
+    "sort-packages": true,
+    "optimize-autoloader": true,
+    "allow-plugins": {
+      "composer/package-versions-deprecated": true
+    }
+  },
+  "extra": {
+    "branch-alias": {
+      "dev-main": "1.x-dev"
+    }
+  },
+  "minimum-stability": "dev",
+  "prefer-stable": true
+}

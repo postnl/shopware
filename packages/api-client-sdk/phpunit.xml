@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<phpunit
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/10.5/phpunit.xsd"
+        bootstrap="vendor/autoload.php"
+        colors="true"
+        stopOnFailure="false"
+        failOnRisky="true"
+        failOnWarning="true"
+        executionOrder="depends,defects"
+        beStrictAboutOutputDuringTests="true"
+        beStrictAboutChangesToGlobalState="true"
+        failOnDeprecation="true"
+>
+    <testsuites>
+        <testsuite name="SDK Tests">
+            <directory>./tests</directory>
+        </testsuite>
+    </testsuites>
+
+    <coverage cacheDirectory="build/.phpunit.cache">
+        <report>
+            <html outputDirectory="build/coverage-html"/>
+            <text outputFile="php://stdout" showUncoveredFiles="true"/>
+        </report>
+    </coverage>
+
+    <source>
+        <include>
+            <directory suffix=".php">src</directory>
+        </include>
+        <exclude>
+            <directory suffix=".php">src/RequestData</directory>
+            <file>src/Helpers/LabelGenerator.php</file>
+        </exclude>
+    </source>
+
+    <php>
+        <env name="POSTNL_API_KEY" value="123" />
+    </php>
+</phpunit>

@@ -40,6 +40,15 @@
             "nl-NL": "https://www.postnl.nl/klantenservice/"
         }
     },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "packages/*",
+            "options": {
+                "symlink": true
+            }
+        }
+    ],
     "autoload": {
         "psr-4": {
             "PostNL\\Shopware6\\": "src/"

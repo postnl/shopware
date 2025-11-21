@@ -1,0 +1,6 @@
+# Automatically assign reviewers for pull requests
+# Format: path pattern @github-username
+
+*       @your-github-handle
+/src/   @your-team @teammate1
+/tests/ @qa-team

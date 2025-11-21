@@ -1,0 +1,38 @@
+# ---------------------------------
+# Dependencies & Build Artifacts
+# ---------------------------------
+/vendor/
+.cache/
+.tmp/
+coverage/
+clover.xml
+phpunit.xml.cache
+/.phpunit.result.cache
+/build
+
+# ---------------------------------
+# IDE & Editor Configurations
+# ---------------------------------
+.idea/
+.vscode/
+
+# ---------------------------------
+# OS & Miscellaneous
+# ---------------------------------
+.DS_Store
+Thumbs.db
+
+# ---------------------------------
+# Environment & Local Config
+# ---------------------------------
+.env
+
+# ---------------------------------
+# Project-specific files to ignore
+# ---------------------------------
+/test.php
+
+# ---------------------------------
+# Composer Lock (optional for libraries)
+# Uncomment this if you don't want to commit composer.lock
+# composer.lock TODO:???

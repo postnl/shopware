@@ -1,0 +1,15 @@
+parameters:
+    level: 6
+    paths:
+        - src
+    excludePaths:
+        - src/Auth/Oauth.php
+        - src/Middlewares/OAuth2Middleware.php
+        - src/Middlewares/LogMiddleware.php
+        - src/Logger/ConsoleLogger.php
+        - src/Helpers/LabelGenerator.php
+        - src/Exception/PostnlException.php
+        - src/Exception/ExceptionFactory.php
+        - src/Enums/HttpStatus.php
+        - src/Client/HttpTransport.php
+        - src/Client/ApiResponse.php

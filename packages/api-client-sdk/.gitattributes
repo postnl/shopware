@@ -1,0 +1,14 @@
+# Exclude these from `git archive` / Composer dist
+# exclude unnecessary files from package distribution — tests, CI configs, docs, etc.
+/tests export-ignore
+/ci export-ignore
+/.github export-ignore
+/docs export-ignore
+
+# Treat text files as UTF-8
+*.php text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+
+# Automatically normalize line endings
+* text=auto

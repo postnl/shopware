@@ -1,0 +1,25 @@
+networks:
+  sdk_network:
+    name: sdk_network
+    driver: bridge # default driver
+
+services:
+  php:
+    build:
+      context: .
+      dockerfile: ./.docker/php/php.dockerfile
+      args:
+        XDEBUG_MODE: ${XDEBUG_MODE:-coverage,debug}
+        XDEBUG_PORT: ${XDEBUG_PORT:-9003}
+        MEMORY_LIMIT: ${MEMORY_LIMIT:-512M}
+    container_name: sdk_php
+    volumes:
+      - ./:/app
+    tty: true
+    stdin_open: true
+    networks:
+      - sdk_network
+    environment:
+      PHP_IDE_CONFIG: "serverName=sdk"
+    env_file:
+      - .env
