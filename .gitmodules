@@ -1,0 +1,3 @@
+[submodule "packages/api-client-sdk"]
+	path = packages/api-client-sdk
+	url = git@github.com:Postnl-Production/api-client-sdk.git
