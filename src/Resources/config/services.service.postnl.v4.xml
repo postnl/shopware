@@ -7,10 +7,16 @@
     <services>
         <defaults public="true"/>
 
+        <service id="PostNL\Shopware6\Service\PostNL\V4\Factory\ApiFactory">
+            <argument type="service" id="PostNL\Shopware6\Service\Shopware\ConfigService"/>
+            <argument type="service" id="PostNL\Shopware6\Service\PostNL\VersionProvider"/>
+            <argument type="service" id="postnl.logger"/>
+        </service>
+
         <service id="PostNL\Shopware6\Service\PostNL\V4\ShipmentService"
                  decorates="PostNL\Shopware6\Service\PostNL\ShipmentService">
             <argument type="service" id="PostNL\Shopware6\Service\PostNL\V4\ShipmentService.inner"/>
-            <argument type="service" id="PostNL\Shopware6\Service\PostNL\Factory\ApiFactory"/>
+            <argument type="service" id="PostNL\Shopware6\Service\PostNL\V4\Factory\ApiFactory"/>
             <argument type="service" id="PostNL\Shopware6\Service\PostNL\LabelService"/>
         </service>
     </services>
