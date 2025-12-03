@@ -64,6 +64,7 @@
         "composer-runtime-api": "^2.0",
         "firstred/postnl-api-php": "^2.0.14",
         "php": "^8.1",
+        "ext-zip": "*",
         "postnl/api-client-sdk": "dev-master"
     },
     "require-dev": {
