@@ -16,20 +16,11 @@ use Shopware\Core\Framework\Context;
 
 class ApiFactory
 {
-    protected ConfigService $configService;
-    protected VersionProvider $versionProvider;
-    protected LoggerInterface $logger;
-
     public function __construct(
-        ConfigService $configService,
-        VersionProvider $versionProvider,
-        LoggerInterface $logger
-    )
-    {
-        $this->configService = $configService;
-        $this->versionProvider = $versionProvider;
-        $this->logger = $logger;
-    }
+        protected ConfigService $configService,
+        protected VersionProvider $versionProvider,
+        protected LoggerInterface $logger
+    ) {}
 
     public function createClient(
         string $apiKey,
