@@ -34,7 +34,6 @@ abstract class AbstractShipmentService
 
     abstract public function shipOrders(OrderCollection $orders, bool $confirm, Context $context): MergedLabelResponse;
 
-
     protected function mergeLabels(
         array  $labels,
         string $labelFormat,

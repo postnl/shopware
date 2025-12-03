@@ -5,6 +5,7 @@ namespace PostNL\Shopware6\Facade;
 
 use PostNL\Shopware6\Component\PostNL\Entity\Response\ActivateReturnResponse;
 use PostNL\Shopware6\Defaults;
+use PostNL\Shopware6\Service\PostNL\AbstractShipmentService;
 use PostNL\Shopware6\Service\PostNL\Delivery\Zone\ZoneService;
 use PostNL\Shopware6\Service\PostNL\Label\Label;
 use PostNL\Shopware6\Service\PostNL\Label\MergedLabelResponse;
@@ -21,26 +22,14 @@ use Shopware\Core\Framework\Struct\StructCollection;
 
 class ShipmentFacade
 {
-    protected ConfigService      $configService;
-    protected OrderService       $orderService;
-    protected OrderDataExtractor $orderDataExtractor;
-    protected ShipmentService    $shipmentService;
-    protected LabelMailer        $mailer;
 
     public function __construct(
-        ConfigService      $configService,
-        OrderService       $orderService,
-        OrderDataExtractor $orderDataExtractor,
-        ShipmentService    $shipmentService,
-        LabelMailer        $mailer
-    )
-    {
-        $this->configService = $configService;
-        $this->orderService = $orderService;
-        $this->orderDataExtractor = $orderDataExtractor;
-        $this->shipmentService = $shipmentService;
-        $this->mailer = $mailer;
-    }
+        protected ConfigService           $configService,
+        protected OrderService            $orderService,
+        protected OrderDataExtractor      $orderDataExtractor,
+        protected AbstractShipmentService $shipmentService,
+        protected LabelMailer             $mailer
+    ) {}
 
     /**
      * @param string[] $orderIds
