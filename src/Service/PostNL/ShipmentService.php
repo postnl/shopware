@@ -28,79 +28,30 @@ use PostNL\Shopware6\Struct\Config\ReturnOptionsStruct;
 use Shopware\Core\Checkout\Order\OrderCollection;
 use Shopware\Core\Checkout\Order\OrderEntity;
 use Shopware\Core\Framework\Context;
+use Shopware\Core\Framework\Plugin\Exception\DecorationPatternException;
 use ZipArchive;
 
-class ShipmentService
+class ShipmentService extends AbstractShipmentService
 {
-    /**
-     * @var ApiFactory
-     */
-    protected $apiFactory;
-
-    /**
-     * @var OrderDataExtractor
-     */
-    protected $orderDataExtractor;
-
-    /**
-     * @var OrderService
-     */
-    protected $orderService;
-
-    /**
-     * @var ConfigService
-     */
-    protected $configService;
-
-    /**
-     * @var LabelService
-     */
-    protected $labelService;
-
-    /**
-     * @var ShipmentBuilder
-     */
-    protected $shipmentBuilder;
-
-    /**
-     * @var LabelExtractorInterface
-     */
-    protected $labelExtractor;
-
-    /**
-     * @var AttributeFactory
-     */
-    protected $attributeFactory;
-
-    /**
-     * @var ProductService
-     */
-    protected $productService;
-
-    /**
-     * @param ApiFactory              $apiFactory
-     * @param OrderDataExtractor      $orderDataExtractor
-     * @param OrderService            $orderService
-     * @param ConfigService           $configService
-     * @param LabelService            $labelService
-     * @param ShipmentBuilder         $shipmentBuilder
-     * @param LabelExtractorInterface $labelExtractor
-     * @param AttributeFactory        $attributeFactory
-     * @param ProductService          $productService
-     */
-    public function __construct(ApiFactory $apiFactory, OrderDataExtractor $orderDataExtractor, OrderService $orderService, ConfigService $configService, LabelService $labelService, ShipmentBuilder $shipmentBuilder, LabelExtractorInterface $labelExtractor, AttributeFactory $attributeFactory, ProductService $productService)
+    public function __construct(
+        protected ApiFactory $apiFactory,
+        protected OrderDataExtractor $orderDataExtractor,
+        protected OrderService $orderService,
+        protected ConfigService $configService,
+        LabelService $labelService,
+        protected ShipmentBuilder $shipmentBuilder,
+        protected LabelExtractorInterface $labelExtractor,
+        protected AttributeFactory $attributeFactory,
+        protected ProductService $productService
+    )
     {
-        $this->apiFactory = $apiFactory;
-        $this->orderDataExtractor = $orderDataExtractor;
-        $this->orderService = $orderService;
-        $this->configService = $configService;
-        $this->labelService = $labelService;
-        $this->shipmentBuilder = $shipmentBuilder;
-        $this->labelExtractor = $labelExtractor;
-        $this->attributeFactory = $attributeFactory;
-        $this->productService = $productService;
+        parent::__construct($labelService);
     }
 
+    public function getDecorated(): AbstractShipmentService
+    {
+        throw new DecorationPatternException(self::class);
+    }
 
     /**
      * @param OrderCollection $orders
@@ -231,6 +182,7 @@ class ShipmentService
         return $barCodesAssigned;
     }
 
+    // Todo: Remove reliance on ActivateReturnResponse.
     public function activateReturnLabels(OrderEntity $order, Context $context): ActivateReturnResponse
     {
         /** @var OrderAttributeStruct $orderAttributes */
@@ -426,61 +378,5 @@ class ShipmentService
         }
 
         return $labels;
-    }
-
-    private function mergeLabels(
-        array  $labels,
-        string $labelFormat,
-        string $pdfLabelFormat = LabelDefaults::LABEL_FORMAT_A4
-    ): MergedLabelResponse
-    {
-        switch ($labelFormat) {
-            default:
-            case PrinterFileType::PDF:
-                return new MergedLabelResponse(PrinterFileType::PDF, $this->labelService->mergeLabels($labels, [], $pdfLabelFormat));
-            case PrinterFileType::GIF:
-            case PrinterFileType::JPG:
-                //Merge into one zip
-                if (count($labels) == 1) {
-                    return new MergedLabelResponse($labelFormat, $labels[0]->getContent());
-                }
-                $base64ZipString = $this->zipImages($labels, $labelFormat);
-
-                return new MergedLabelResponse('zip', $base64ZipString);
-            case PrinterFileType::ZPL:
-                //Merge into one string
-                $mergedLabel = '';
-                foreach ($labels as $label) {
-                    $mergedLabel .= " " . base64_decode($label->getContent());
-                }
-                return new MergedLabelResponse(PrinterFileType::ZPL, base64_encode($mergedLabel));
-        }
-    }
-
-    /**
-     * @param Label[] $labels
-     * @param string  $extension
-     * @return string
-     */
-    private function zipImages(array $labels, string $labelFormat): string
-    {
-        $zip = new ZipArchive();
-        $filePath = 'PostNL_Labels_' . date('YmdHis');
-        $zip->open($filePath, ZipArchive::CREATE);
-
-        foreach ($labels as $label) {
-            $zip->addFromString(
-                sprintf(
-                    '%s_%s.%s',
-                    $label->getBarcode(),
-                    str_replace(' ', '_', $label->getType()),
-                    $labelFormat
-                ),
-                base64_decode($label->getContent())
-            );
-        }
-
-        $zip->close();
-        return base64_encode(file_get_contents($filePath));
     }
 }
