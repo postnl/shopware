@@ -34,7 +34,7 @@ class ApiFactory
                 apiKey: $apiKey,
                 isSandbox: $sandbox,
                 debug: $debug,
-                sourceSystem: 25
+                sourceSystem: '25'
             ),
             customMiddlewareStack: $middleware
         );
