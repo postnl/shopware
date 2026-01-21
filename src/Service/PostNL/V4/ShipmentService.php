@@ -40,6 +40,8 @@ use PostNL\Shopware6\Service\Shopware\DataExtractor\OrderDataExtractor;
 use PostNL\Shopware6\Service\Shopware\OrderService;
 use PostNL\Shopware6\Struct\Attribute\OrderAttributeStruct;
 use PostNL\Shopware6\Struct\Config\ConfigStruct;
+use Psr\Http\Client\ClientExceptionInterface;
+use Psr\Http\Client\RequestExceptionInterface;
 use Shopware\Core\Checkout\Order\Aggregate\OrderLineItem\OrderLineItemCollection;
 use Shopware\Core\Checkout\Order\OrderCollection;
 use Shopware\Core\Checkout\Order\OrderEntity;
@@ -118,6 +120,12 @@ class ShipmentService extends AbstractShipmentService
                 catch (HttpSdkException $e) {
                     dd($e->getRequest()->getUri(), $e->getResponseExceptionData());
                 }
+                catch (RequestExceptionInterface $e) {
+                    dd($e->getRequest()->getUri(), $e->getMessage());
+                }
+                catch (ClientExceptionInterface $e) {
+                    dd($e->getMessage());
+                }
 
                 foreach ($response->shippingItemsCollection() as $shippingItem) {
                     if ($shippingItem->label->isEmpty()) {
@@ -151,8 +159,8 @@ class ShipmentService extends AbstractShipmentService
         $receiverAddress = $this->orderDataExtractor->extractDeliveryAddress($order);
 
         return (new ShipmentDeliveryRequest())
-            ->withShipmentType($product->getDeliveryType() === DeliveryType::MAILBOX ? ShipmentType::LetterBox->value : ShipmentType::Parcel->value)
-            ->withSender(
+            ->shipmentType($product->getDeliveryType() === DeliveryType::MAILBOX ? ShipmentType::LetterBox : ShipmentType::Parcel)
+            ->sender(
                 new Sender(
                     customerNumber: $customerData->getCustomerNumber(),
                     customerCode: $customerData->getCustomerCode(),
@@ -167,7 +175,7 @@ class ShipmentService extends AbstractShipmentService
                     )
                 )
             )
-            ->withReceiver(
+            ->receiver(
                 new Receiver(
                     contact: new Contact(
                         lastName: $customer->getLastName(),
@@ -195,12 +203,11 @@ class ShipmentService extends AbstractShipmentService
         Context                 $context
     ): void
     {
-        $payload->withLabelSettings(
+        $payload->labelSettings(
             new LabelSettings(
                 outputType: LabelOutputType::PDF->value, // TODO Future version: Use label settings from config
                 resolution: null, // TODO Future version: Use label settings from config
-                orientation: LabelOrientation::Portrait->value, // Broken in API, currently always Portrait
-                contentOrientation: LabelContentOrientation::Standard->value, // Deprecated, will be removed in future versions
+                pageOrientation: LabelOrientation::Portrait->value, // Broken in API, currently always Portrait
                 mergeType: LabelMergeType::SinglePdf->value, // Keep single for now, or maybe forever
                 //mergeType: $config->getPrinterFormat() === 'a4' ? LabelMergeType::PdfA6ToA4->value : LabelMergeType::SinglePdf->value,
                 positioning: null, // TODO Future version: Make configurable in admin
@@ -223,7 +230,7 @@ class ShipmentService extends AbstractShipmentService
         /** @var OrderAttributeStruct $orderAttributes */
         $orderAttributes = $this->attributeFactory->createFromEntity($order, $context);
 
-        $payload->withItemsCount($lineItems->count());
+        $payload->itemsCount($lineItems->count());
 
         foreach ($lineItems as $lineItem) {
             $payload->addItem(
