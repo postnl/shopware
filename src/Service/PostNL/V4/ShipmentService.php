@@ -4,14 +4,31 @@ declare(strict_types=1);
 
 namespace PostNL\Shopware6\Service\PostNL\V4;
 
+use Postnl\Sdk\Enums\LabelContentOrientation;
+use Postnl\Sdk\Enums\LabelMergeType;
+use Postnl\Sdk\Enums\LabelOrientation;
+use Postnl\Sdk\Enums\LabelOutputType;
+use Postnl\Sdk\Enums\Language;
+use Postnl\Sdk\Enums\ReceiverType;
+use Postnl\Sdk\Enums\ShipmentType;
 use Postnl\Sdk\Enums\Version;
+use Postnl\Sdk\Exception\HttpSdkException;
 use Postnl\Sdk\RequestData\V4\Address;
+use Postnl\Sdk\RequestData\V4\Contact;
+use Postnl\Sdk\RequestData\V4\CustomerReferences;
+use Postnl\Sdk\RequestData\V4\Dimensions;
+use Postnl\Sdk\RequestData\V4\LabelSettings;
+use Postnl\Sdk\RequestData\V4\ShipmentDelivery\Receiver;
 use Postnl\Sdk\RequestData\V4\ShipmentDelivery\Sender;
 use Postnl\Sdk\RequestData\V4\ShipmentDelivery\ShipmentDeliveryRequest;
+use Postnl\Sdk\ResponseData\V4\ShippingItem;
+use PostNL\Shopware6\Defaults;
+use PostNL\Shopware6\Entity\Product\ProductEntity;
 use PostNL\Shopware6\Service\Attribute\Factory\AttributeFactory;
 use PostNL\Shopware6\Service\PostNL\AbstractShipmentService;
-use PostNL\Shopware6\Service\PostNL\Delivery\Zone\Zone;
+use PostNL\Shopware6\Service\PostNL\Delivery\DeliveryType;
 use PostNL\Shopware6\Service\PostNL\Label\Extractor\LabelExtractorInterface;
+use PostNL\Shopware6\Service\PostNL\Label\Label;
 use PostNL\Shopware6\Service\PostNL\Label\LabelDefaults;
 use PostNL\Shopware6\Service\PostNL\Label\LabelInterface;
 use PostNL\Shopware6\Service\PostNL\Label\MergedLabelResponse;
@@ -22,6 +39,8 @@ use PostNL\Shopware6\Service\Shopware\ConfigService;
 use PostNL\Shopware6\Service\Shopware\DataExtractor\OrderDataExtractor;
 use PostNL\Shopware6\Service\Shopware\OrderService;
 use PostNL\Shopware6\Struct\Attribute\OrderAttributeStruct;
+use PostNL\Shopware6\Struct\Config\ConfigStruct;
+use Shopware\Core\Checkout\Order\Aggregate\OrderLineItem\OrderLineItemCollection;
 use Shopware\Core\Checkout\Order\OrderCollection;
 use Shopware\Core\Checkout\Order\OrderEntity;
 use Shopware\Core\Framework\Context;
@@ -86,20 +105,31 @@ class ShipmentService extends AbstractShipmentService
                 $orderAttributes = $this->attributeFactory->createFromEntity($salesChannelOrder, $context);
                 $product = $this->productService->getProduct($orderAttributes->getProductId(), $context);
 
-                if ($product->getDestinationZone() === Zone::GLOBAL) {
-                    $pdfLabelFormat = LabelDefaults::LABEL_FORMAT_A4;
+                $payload = $this->buildShipmentRequest($salesChannelOrder, $product, $context);
+                $this->hydrateItems($payload, $salesChannelOrder, $context);
+                $this->hydrateLabelSettings($payload, $config, $context);
+
+                try {
+                    $response = match ($confirm) {
+                        true => $apiClient->shipmentDelivery(Version::V4)->labelConfirm($payload),
+                        false => $apiClient->labelling(Version::V4)->requestLabel($payload),
+                    };
+                }
+                catch (HttpSdkException $e) {
+                    dd($e->getRequest()->getUri(), $e->getResponseExceptionData());
                 }
 
-                $payload = $this->buildShipmentRequest(); // TODO build shipment payload
+                foreach ($response->shippingItemsCollection() as $shippingItem) {
+                    if ($shippingItem->label->isEmpty()) {
+                        continue;
+                    }
 
-                if ($confirm) {
-                    $response = $apiClient->shipmentDelivery(Version::V4)->labelConfirm($payload);
+                    $labels[] = new Label(
+                        $shippingItem->label->content ?? $shippingItem->label->mergedLabelContent,
+                        $shippingItem->barcode,
+                        $shippingItem->label->outputType->value
+                    );
                 }
-                else {
-                    $response = $apiClient->labelling(Version::V4)->requestLabel($payload);
-                }
-
-                dd($response);
 
                 $this->orderService->updateOrderCustomFields($salesChannelOrder->getId(), ['confirm' => $confirm], $context);
             }
@@ -109,15 +139,19 @@ class ShipmentService extends AbstractShipmentService
     }
 
     protected function buildShipmentRequest(
-        OrderEntity $order,
-        Context     $context
+        OrderEntity   $order,
+        ProductEntity $product,
+        Context       $context
     ): ShipmentDeliveryRequest
     {
         $config = $this->configService->getConfiguration($order->getSalesChannelId(), $context);
         $customerData = $config->getCustomerData();
         $senderAddress = $config->getSenderAddress();
+        $customer = $this->orderDataExtractor->extractCustomer($order);
+        $receiverAddress = $this->orderDataExtractor->extractDeliveryAddress($order);
 
-        return new ShipmentDeliveryRequest()
+        return (new ShipmentDeliveryRequest())
+            ->withShipmentType($product->getDeliveryType() === DeliveryType::MAILBOX ? ShipmentType::LetterBox->value : ShipmentType::Parcel->value)
             ->withSender(
                 new Sender(
                     customerNumber: $customerData->getCustomerNumber(),
@@ -126,7 +160,6 @@ class ShipmentService extends AbstractShipmentService
                         houseNumber: $senderAddress->getHouseNr(),
                         postalCode: $senderAddress->getZipcode(),
                         countryIso: $senderAddress->getCountrycode(),
-
                         companyName: $senderAddress->getCompanyName(),
                         street: $senderAddress->getStreet(),
                         houseNumberAddition: $senderAddress->getHouseNrExt(),
@@ -134,5 +167,76 @@ class ShipmentService extends AbstractShipmentService
                     )
                 )
             )
+            ->withReceiver(
+                new Receiver(
+                    contact: new Contact(
+                        lastName: $customer->getLastName(),
+                        firstName: $customer->getFirstName(),
+                        email: $customer->getEmail(),
+                        language: Language::EN->value,
+                    ),
+                    address: new Address(
+                        postalCode: $receiverAddress->getZipcode(),
+                        countryIso: $receiverAddress->getCountry()?->getIso(),
+                        companyName: $receiverAddress->getCompany(),
+                        departmentName: $receiverAddress->getDepartment(),
+                        city: $receiverAddress->getCity(),
+                        department: $receiverAddress->getDepartment(),
+                        addressLine: $receiverAddress->getStreet(),
+                    ),
+                    receiverType: (empty($receiverAddress->getCompany()) ? ReceiverType::Consumer : ReceiverType::Business)->value
+                )
+            );
+    }
+
+    protected function hydrateLabelSettings(
+        ShipmentDeliveryRequest $payload,
+        ConfigStruct            $config,
+        Context                 $context
+    ): void
+    {
+        $payload->withLabelSettings(
+            new LabelSettings(
+                outputType: LabelOutputType::PDF->value, // TODO Future version: Use label settings from config
+                resolution: null, // TODO Future version: Use label settings from config
+                orientation: LabelOrientation::Portrait->value, // Broken in API, currently always Portrait
+                contentOrientation: LabelContentOrientation::Standard->value, // Deprecated, will be removed in future versions
+                mergeType: LabelMergeType::SinglePdf->value, // Keep single for now, or maybe forever
+                //mergeType: $config->getPrinterFormat() === 'a4' ? LabelMergeType::PdfA6ToA4->value : LabelMergeType::SinglePdf->value,
+                positioning: null, // TODO Future version: Make configurable in admin
+            )
+        );
+    }
+
+    protected function hydrateItems(
+        ShipmentDeliveryRequest $payload,
+        OrderEntity             $order,
+        Context                 $context
+    ): void
+    {
+        $lineItems = $order->getLineItems();
+
+        if (!$lineItems instanceof OrderLineItemCollection || $lineItems->count() === 0) {
+            return;
+        }
+
+        /** @var OrderAttributeStruct $orderAttributes */
+        $orderAttributes = $this->attributeFactory->createFromEntity($order, $context);
+
+        $payload->withItemsCount($lineItems->count());
+
+        foreach ($lineItems as $lineItem) {
+            $payload->addItem(
+                new ShippingItem(
+                    barcode: $orderAttributes->getBarCode(),
+                    customerReferences: new CustomerReferences(
+                        shipmentReference: sprintf('Order %s', $order->getOrderNumber())
+                    ),
+                    dimensions: new Dimensions(
+                        weightGr: intval(round($lineItem->getPayload()[Defaults::LINEITEM_PAYLOAD_WEIGHT_KEY] * 1000))
+                    ),
+                )
+            );
+        }
     }
 }
