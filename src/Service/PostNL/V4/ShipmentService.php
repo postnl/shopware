@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace PostNL\Shopware6\Service\PostNL\V4;
 
-use Postnl\Sdk\Enums\LabelContentOrientation;
-use Postnl\Sdk\Enums\LabelMergeType;
-use Postnl\Sdk\Enums\LabelOrientation;
-use Postnl\Sdk\Enums\LabelOutputType;
-use Postnl\Sdk\Enums\Language;
-use Postnl\Sdk\Enums\ReceiverType;
-use Postnl\Sdk\Enums\ShipmentType;
+use Postnl\Sdk\Enums\Payload\Country;
+use Postnl\Sdk\Enums\Payload\LabelMergeType;
+use Postnl\Sdk\Enums\Payload\LabelOutputType;
+use Postnl\Sdk\Enums\Payload\LabelPageOrientation;
+use Postnl\Sdk\Enums\Payload\Language;
+use Postnl\Sdk\Enums\Payload\ReceiverType;
+use Postnl\Sdk\Enums\Payload\ShipmentType;
 use Postnl\Sdk\Enums\Version;
 use Postnl\Sdk\Exception\HttpSdkException;
 use Postnl\Sdk\RequestData\V4\Address;
@@ -18,9 +18,8 @@ use Postnl\Sdk\RequestData\V4\Contact;
 use Postnl\Sdk\RequestData\V4\CustomerReferences;
 use Postnl\Sdk\RequestData\V4\Dimensions;
 use Postnl\Sdk\RequestData\V4\LabelSettings;
-use Postnl\Sdk\RequestData\V4\ShipmentDelivery\Receiver;
-use Postnl\Sdk\RequestData\V4\ShipmentDelivery\Sender;
 use Postnl\Sdk\RequestData\V4\ShipmentDelivery\ShipmentDeliveryRequest;
+use Postnl\Sdk\RequestData\V4\ShipmentParty;
 use Postnl\Sdk\ResponseData\V4\ShippingItem;
 use PostNL\Shopware6\Defaults;
 use PostNL\Shopware6\Entity\Product\ProductEntity;
@@ -127,7 +126,7 @@ class ShipmentService extends AbstractShipmentService
                     dd($e->getMessage());
                 }
 
-                foreach ($response->shippingItemsCollection() as $shippingItem) {
+                foreach ($response->shippingItems() as $shippingItem) {
                     if ($shippingItem->label->isEmpty()) {
                         continue;
                     }
@@ -153,7 +152,6 @@ class ShipmentService extends AbstractShipmentService
     ): ShipmentDeliveryRequest
     {
         $config = $this->configService->getConfiguration($order->getSalesChannelId(), $context);
-        $customerData = $config->getCustomerData();
         $senderAddress = $config->getSenderAddress();
         $customer = $this->orderDataExtractor->extractCustomer($order);
         $receiverAddress = $this->orderDataExtractor->extractDeliveryAddress($order);
@@ -161,13 +159,11 @@ class ShipmentService extends AbstractShipmentService
         return (new ShipmentDeliveryRequest())
             ->shipmentType($product->getDeliveryType() === DeliveryType::MAILBOX ? ShipmentType::LetterBox : ShipmentType::Parcel)
             ->sender(
-                new Sender(
-                    customerNumber: $customerData->getCustomerNumber(),
-                    customerCode: $customerData->getCustomerCode(),
+                new ShipmentParty(
                     address: new Address(
+                        countryIso: Country::fromValue($senderAddress->getCountrycode()),
                         houseNumber: $senderAddress->getHouseNr(),
                         postalCode: $senderAddress->getZipcode(),
-                        countryIso: $senderAddress->getCountrycode(),
                         companyName: $senderAddress->getCompanyName(),
                         street: $senderAddress->getStreet(),
                         houseNumberAddition: $senderAddress->getHouseNrExt(),
@@ -176,23 +172,22 @@ class ShipmentService extends AbstractShipmentService
                 )
             )
             ->receiver(
-                new Receiver(
-                    contact: new Contact(
-                        lastName: $customer->getLastName(),
-                        firstName: $customer->getFirstName(),
-                        email: $customer->getEmail(),
-                        language: Language::EN->value,
-                    ),
+                new ShipmentParty(
                     address: new Address(
+                        countryIso: Country::fromValue($receiverAddress->getCountry()?->getIso()),
                         postalCode: $receiverAddress->getZipcode(),
-                        countryIso: $receiverAddress->getCountry()?->getIso(),
                         companyName: $receiverAddress->getCompany(),
                         departmentName: $receiverAddress->getDepartment(),
                         city: $receiverAddress->getCity(),
-                        department: $receiverAddress->getDepartment(),
                         addressLine: $receiverAddress->getStreet(),
                     ),
-                    receiverType: (empty($receiverAddress->getCompany()) ? ReceiverType::Consumer : ReceiverType::Business)->value
+                    contact: new Contact(
+                        email: $customer->getEmail(),
+                        firstName: $customer->getFirstName(),
+                        lastName: $customer->getLastName(),
+                        language: Language::EN, // TODO: Set language from customer language
+                    ),
+                    receiverType: empty($receiverAddress->getCompany()) ? ReceiverType::Consumer : ReceiverType::Business
                 )
             );
     }
@@ -205,10 +200,10 @@ class ShipmentService extends AbstractShipmentService
     {
         $payload->labelSettings(
             new LabelSettings(
-                outputType: LabelOutputType::PDF->value, // TODO Future version: Use label settings from config
+                outputType: LabelOutputType::PDF, // TODO Future version: Use label settings from config
                 resolution: null, // TODO Future version: Use label settings from config
-                pageOrientation: LabelOrientation::Portrait->value, // Broken in API, currently always Portrait
-                mergeType: LabelMergeType::SinglePdf->value, // Keep single for now, or maybe forever
+                pageOrientation: LabelPageOrientation::Portrait, // Broken in API, currently always Portrait
+                mergeType: LabelMergeType::SinglePdf, // Keep single for now, or maybe forever
                 //mergeType: $config->getPrinterFormat() === 'a4' ? LabelMergeType::PdfA6ToA4->value : LabelMergeType::SinglePdf->value,
                 positioning: null, // TODO Future version: Make configurable in admin
             )

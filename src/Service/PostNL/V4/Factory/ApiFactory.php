@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace PostNL\Shopware6\Service\PostNL\V4\Factory;
 
-use Postnl\Sdk\Auth\Config\AuthenticationConfig;
+use Postnl\Sdk\Auth\Method\ApiKeyAuth;
+use Postnl\Sdk\Client\Client;
 use Postnl\Sdk\Client\Postnl;
-use Postnl\Sdk\Config\ClientConfig;
-use Postnl\Sdk\Enums\AuthenticationTypeEnum;
-use Postnl\Sdk\Middlewares\CustomMiddlewareStack;
+use Postnl\Sdk\Enums\LoggerLevel;
 use PostNL\Shopware6\Service\PostNL\VersionProvider;
 use PostNL\Shopware6\Service\Shopware\ConfigService;
+use PostNL\Shopware6\Struct\Config\CustomerDataStruct;
 use Psr\Log\LoggerInterface;
 use Shopware\Core\Framework\Context;
 
@@ -23,26 +23,32 @@ class ApiFactory
     ) {}
 
     public function createClient(
-        string $apiKey,
-        bool   $sandbox = false,
-        bool   $debug = false,
-    ): Postnl
+        string              $apiKey,
+        bool                $sandbox = false,
+        bool                $debug = false,
+        ?CustomerDataStruct $customerData = null
+    ): Client
     {
-        // TODO: Add version middleware
-        $middleware = new CustomMiddlewareStack();
+//        $middleware = new CustomMiddlewareStack();
+//        $middleware->push(new VersionMiddleware($this->versionProvider));
 
-        return new Postnl(
-            config: new ClientConfig(
-                authenticationConfig: new AuthenticationConfig(AuthenticationTypeEnum::API_KEY, $apiKey),
-                isSandbox: $sandbox,
-                debug: $debug,
-                sourceSystem: '25'
-            ),
-            customMiddlewareStack: $middleware
-        );
+        $factory = Postnl
+            ::factory()
+            ->withAuth(new ApiKeyAuth($apiKey))
+            ->withSandbox($sandbox)
+            ->withMinLogLevel($debug ? LoggerLevel::Debug : LoggerLevel::Info)
+//            ->withCustomMiddlewareStack($middleware)
+            ->withSourceSystem('25')
+            ->withLogger($this->logger);
+
+        if ($customerData instanceof CustomerDataStruct) {
+            $factory->withCustomerCredentials($customerData->getCustomerNumber(), $customerData->getCustomerCode());
+        }
+
+        return $factory->make();
     }
 
-    public function createClientForSalesChannel(string $salesChannelId, Context $context): Postnl
+    public function createClientForSalesChannel(string $salesChannelId, Context $context): Client
     {
         $config = $this->configService->getConfiguration($salesChannelId, $context);
 
@@ -51,7 +57,8 @@ class ApiFactory
                 ? $config->getSandboxApiKey()
                 : $config->getProductionApiKey(),
             $config->isSandboxMode(),
-            $config->isDebugMode()
+            $config->isDebugMode(),
+            $config->getCustomerData(),
         );
     }
 }
