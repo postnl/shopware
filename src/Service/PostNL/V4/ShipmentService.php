@@ -126,16 +126,18 @@ class ShipmentService extends AbstractShipmentService
                     dd($e->getMessage());
                 }
 
-                foreach ($response->shippingItems() as $shippingItem) {
-                    if ($shippingItem->label->isEmpty()) {
-                        continue;
-                    }
+                foreach ($response->items() as $shippingItem) {
+                    foreach($shippingItem->labels as $label) {
+                        if ($label->isEmpty()) {
+                            continue;
+                        }
 
-                    $labels[] = new Label(
-                        $shippingItem->label->content ?? $shippingItem->label->mergedLabelContent,
-                        $shippingItem->barcode,
-                        $shippingItem->label->outputType->value
-                    );
+                        $labels[] = new Label(
+                            content: $label->label ?? $label->mergedLabel,
+                            barcode: $shippingItem->barcode,
+                            type: $label->outputType->value
+                        );
+                    }
                 }
 
                 $this->orderService->updateOrderCustomFields($salesChannelOrder->getId(), ['confirm' => $confirm], $context);
@@ -202,7 +204,7 @@ class ShipmentService extends AbstractShipmentService
             new LabelSettings(
                 outputType: LabelOutputType::PDF, // TODO Future version: Use label settings from config
                 resolution: null, // TODO Future version: Use label settings from config
-                pageOrientation: LabelPageOrientation::Portrait, // Broken in API, currently always Portrait
+                pageOrientation: LabelPageOrientation::Landscape, // TODO Future version: Use label settings from config
                 mergeType: LabelMergeType::SinglePdf, // Keep single for now, or maybe forever
                 //mergeType: $config->getPrinterFormat() === 'a4' ? LabelMergeType::PdfA6ToA4->value : LabelMergeType::SinglePdf->value,
                 positioning: null, // TODO Future version: Make configurable in admin

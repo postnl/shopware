@@ -29,15 +29,13 @@ class ApiFactory
         ?CustomerDataStruct $customerData = null
     ): Client
     {
-//        $middleware = new CustomMiddlewareStack();
-//        $middleware->push(new VersionMiddleware($this->versionProvider));
-
         $factory = Postnl
             ::factory()
             ->withAuth(new ApiKeyAuth($apiKey))
             ->withSandbox($sandbox)
             ->withMinLogLevel($debug ? LoggerLevel::Debug : LoggerLevel::Info)
-//            ->withCustomMiddlewareStack($middleware)
+            ->withHttpHeader('X-PostNL-Client-Versions', $this->versionProvider->getAllAsString(Context::createDefaultContext()))
+            ->withHttpHeader('X-PostNL-Client-Info', php_uname())
             ->withSourceSystem('25')
             ->withLogger($this->logger);
 
