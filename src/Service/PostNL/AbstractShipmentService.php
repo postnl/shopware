@@ -32,13 +32,24 @@ abstract class AbstractShipmentService
      */
     abstract public function shipOrder(OrderEntity $order, bool $confirm, Context $context): array;
 
-    abstract public function shipOrders(OrderCollection $orders, bool $confirm, Context $context): MergedLabelResponse;
+    abstract public function shipOrders(OrderCollection $orders, bool $confirm, Context $context): LabelInterface;
 
+    /**
+     * @param LabelInterface[]  $labels
+     * @param string $labelFormat
+     * @param string $pdfLabelFormat
+     * @return LabelInterface
+     * @throws \setasign\Fpdi\PdfParser\CrossReference\CrossReferenceException
+     * @throws \setasign\Fpdi\PdfParser\Filter\FilterException
+     * @throws \setasign\Fpdi\PdfParser\PdfParserException
+     * @throws \setasign\Fpdi\PdfParser\Type\PdfTypeException
+     * @throws \setasign\Fpdi\PdfReader\PdfReaderException
+     */
     protected function mergeLabels(
         array  $labels,
         string $labelFormat,
         string $pdfLabelFormat = LabelDefaults::LABEL_FORMAT_A4
-    ): MergedLabelResponse
+    ): LabelInterface
     {
         switch ($labelFormat) {
             default:

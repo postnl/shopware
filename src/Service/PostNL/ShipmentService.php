@@ -267,7 +267,7 @@ class ShipmentService extends AbstractShipmentService
      * @throws \setasign\Fpdi\PdfParser\PdfParserException
      * @throws \setasign\Fpdi\PdfParser\Filter\FilterException
      */
-    public function shipOrders(OrderCollection $orders, bool $confirm, Context $context): MergedLabelResponse
+    public function shipOrders(OrderCollection $orders, bool $confirm, Context $context): LabelInterface
     {
         $config = $this->configService->getConfiguration(null, $context);
 
