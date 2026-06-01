@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace PostNL\Shopware6\Service\PostNL\V2\Api;
 
-use Firstred\PostNL\PostNL;
 use PostNL\Shopware6\Service\PostNL\Common\Api\ClientInterface;
+use PostNL\Shopware6\Service\PostNL\Common\DTO\Barcode\GenerateBarcodeRequest;
+use PostNL\Shopware6\Service\PostNL\Common\DTO\Barcode\GenerateBarcodeResponse;
 use PostNL\Shopware6\Service\PostNL\Common\DTO\RequestInterface;
 use PostNL\Shopware6\Service\PostNL\Common\DTO\ResponseInterface;
+use Firstred\PostNL\PostNL;
 
 class Client implements ClientInterface
 {
@@ -22,7 +24,13 @@ class Client implements ClientInterface
 
     public function generateBarcode(RequestInterface $request): ResponseInterface
     {
-        throw new \RuntimeException('Not implemented');
+        if (!$request instanceof GenerateBarcodeRequest) {
+            throw new \InvalidArgumentException('Invalid request type');
+        }
+
+        $response = $this->client->generateBarcode($request->getType());
+
+        return new GenerateBarcodeResponse($response->getBarcode());
     }
 
     public function generateBarcodesByCountryCodes(RequestInterface $request): ResponseInterface
