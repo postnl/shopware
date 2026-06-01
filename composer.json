@@ -42,11 +42,8 @@
     },
     "repositories": [
         {
-            "type": "path",
-            "url": "packages/*",
-            "options": {
-                "symlink": true
-            }
+            "type": "composer",
+            "url": "https://repo.packagist.com/postnl/"
         }
     ],
     "autoload": {
@@ -65,7 +62,7 @@
         "firstred/postnl-api-php": "^2.0.14",
         "php": "^8.1",
         "ext-zip": "*",
-        "postnl/api-client-sdk": "dev-master"
+        "postnl/api-client-sdk": "dev-main"
     },
     "require-dev": {
         "phpunit/phpunit": "^9.6",
@@ -97,6 +94,9 @@
             "dealerdirect/phpcodesniffer-composer-installer": false,
             "php-http/discovery": true,
             "symfony/runtime": true
+        },
+        "audit": {
+            "block-insecure": false
         }
     }
 }
