@@ -3,6 +3,7 @@
 
 .reports
 .DS_Store
+auth.json
 /tests/Cypress/package-lock.json
 /tests/Cypress/node_modules
 
