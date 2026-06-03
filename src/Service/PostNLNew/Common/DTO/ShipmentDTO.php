@@ -16,4 +16,44 @@ class ShipmentDTO extends Struct
         protected ?string $productCode = null,
         protected ?string $pickupLocationId = null,
     ) {}
+
+    public function getShipmentType(): ShipmentType
+    {
+        return $this->shipmentType;
+    }
+
+    public function setShipmentType(ShipmentType $shipmentType): void
+    {
+        $this->shipmentType = $shipmentType;
+    }
+
+    public function getPackageType(): PackageType
+    {
+        return $this->packageType;
+    }
+
+    public function setPackageType(PackageType $packageType): void
+    {
+        $this->packageType = $packageType;
+    }
+
+    public function getProductCode(): ?string
+    {
+        return $this->productCode;
+    }
+
+    public function setProductCode(?string $productCode): void
+    {
+        $this->productCode = $productCode;
+    }
+
+    public function getPickupLocationId(): ?string
+    {
+        return $this->pickupLocationId;
+    }
+
+    public function setPickupLocationId(?string $pickupLocationId): void
+    {
+        $this->pickupLocationId = $pickupLocationId;
+    }
 }
