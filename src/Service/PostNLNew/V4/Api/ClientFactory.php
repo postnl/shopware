@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace PostNL\Shopware6\Service\PostNL\V4\Api;
+namespace PostNL\Shopware6\Service\PostNLNew\V4\Api;
 
 use Postnl\Sdk\Auth\Method\ApiKeyAuth;
-use Postnl\Sdk\Client\Client;
 use Postnl\Sdk\Client\Postnl;
 use Postnl\Sdk\Enums\LoggerLevel;
 use PostNL\Shopware6\Service\PostNL\VersionProvider;
+use PostNL\Shopware6\Service\PostNLNew\Common\Api\ClientFactoryInterface;
 use PostNL\Shopware6\Service\Shopware\ConfigService;
 use PostNL\Shopware6\Struct\Config\CustomerDataStruct;
 use Psr\Log\LoggerInterface;
 use Shopware\Core\Framework\Context;
 
-class ClientFactory
+class ClientFactory implements ClientFactoryInterface
 {
     public function __construct(
         protected ConfigService   $configService,
@@ -43,7 +43,7 @@ class ClientFactory
             $factory->withCustomerCredentials($customerData->getCustomerNumber(), $customerData->getCustomerCode());
         }
 
-        return $factory->make();
+        return new Client($factory->make());
     }
 
     public function createClientForSalesChannel(string $salesChannelId, Context $context): Client

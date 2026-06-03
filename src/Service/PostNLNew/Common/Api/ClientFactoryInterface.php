@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace PostNL\Shopware6\Service\PostNL\Common\Api;
+namespace PostNL\Shopware6\Service\PostNLNew\Common\Api;
 
 use PostNL\Shopware6\Struct\Config\CustomerDataStruct;
 use Shopware\Core\Framework\Context;
