@@ -11,9 +11,10 @@ class AddressDTO extends Struct
     public function __construct(
         protected string $countryIso,
         protected ?string $postalCode = null,
+        protected ?string $street = null,
         protected ?string $houseNumber = null,
         protected ?string $houseNumberAddition = null,
-        protected ?string $street = null,
+        protected ?string $fullAddress = null,
         protected ?string $city = null,
         protected ?string $companyName = null,
         protected ?string $departmentName = null,
@@ -39,6 +40,16 @@ class AddressDTO extends Struct
         $this->postalCode = $postalCode;
     }
 
+    public function getStreet(): ?string
+    {
+        return $this->street;
+    }
+
+    public function setStreet(?string $street): void
+    {
+        $this->street = $street;
+    }
+
     public function getHouseNumber(): ?string
     {
         return $this->houseNumber;
@@ -59,14 +70,14 @@ class AddressDTO extends Struct
         $this->houseNumberAddition = $houseNumberAddition;
     }
 
-    public function getStreet(): ?string
+    public function getFullAddress(): ?string
     {
-        return $this->street;
+        return $this->fullAddress;
     }
 
-    public function setStreet(?string $street): void
+    public function setFullAddress(?string $fullAddress): void
     {
-        $this->street = $street;
+        $this->fullAddress = $fullAddress;
     }
 
     public function getCity(): ?string

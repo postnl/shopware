@@ -42,20 +42,26 @@ class ShipmentService
      * @param ShipmentItemDTO[] $shipmentItems
      */
     public function createShipment(
-        ShipmentDTO      $shipment,
-        AddressDTO       $senderAddress,
-        AddressDTO       $recipientAddress,
-        ContactDTO       $contact,
-        array            $shipmentItems,
-        LabelSettingsDTO $labelSettings = new LabelSettingsDTO(),
+        ShipmentDTO      $shipmentDTO,
+        AddressDTO       $senderAddressDTO,
+        AddressDTO       $recipientAddressDTO,
+        ContactDTO       $contactDTO,
+        array            $shipmentItemDTOs,
+        LabelSettingsDTO $labelSettingsDTO = new LabelSettingsDTO(),
     ): void
     {
-        $request = $this->buildShipment($shipment, $senderAddress, $recipientAddress, $contact);
-        $this->hydrateItems($request, $shipmentItems);
-        $this->hydrateLabelSettings($request, $labelSettings);
+        $request = $this->buildShipment($shipmentDTO, $senderAddressDTO, $recipientAddressDTO, $contactDTO);
+        $this->hydrateItems($request, $shipmentDTO, $shipmentItemDTOs);
+        $this->hydrateLabelSettings($request, $labelSettingsDTO);
 
         try {
-            $response = $this->client->shipmentDelivery()->labelConfirm($request);
+            $response = match(true) {
+                default => $this->client->shipmentDelivery()->labelConfirm($request),
+                $shipmentDTO->isCreateLabel() && $shipmentDTO->isPreAnnounce() => $this->client->shipmentDelivery()->labelConfirm($request),
+                $shipmentDTO->isCreateLabel() => $this->client->labelling()->requestLabel($request),
+                $shipmentDTO->isPreAnnounce() => $this->client->confirming()->preAnnounceShipment($request),
+            };
+
             foreach ($response->items() as $responseItem) {
                 dd($responseItem->barcode, $responseItem->labels->first());
             }
@@ -66,15 +72,15 @@ class ShipmentService
     }
 
     protected function buildShipment(
-        ShipmentDTO $shipment,
-        AddressDTO  $senderAddress,
-        AddressDTO  $recipientAddress,
-        ContactDTO  $contact,
+        ShipmentDTO $shipmentDTO,
+        AddressDTO  $senderAddressDTO,
+        AddressDTO  $recipientAddressDTO,
+        ContactDTO  $contactDTO,
     ): ShipmentDeliveryRequest
     {
         return (new ShipmentDeliveryRequest())
             ->shipmentType(
-                shipmentType: match ($shipment->getPackageType()) {
+                shipmentType: match ($shipmentDTO->getPackageType()) {
                     PackageType::LETTER => PostnlShipmentType::Letter,
                     default => PostnlShipmentType::Parcel,
                 }
@@ -82,51 +88,53 @@ class ShipmentService
             ->sender(
                 sender: ShipmentParty::asSender(
                     address: new Address(
-                        countryIso: Country::fromValue($senderAddress->getCountryIso()),
-                        houseNumber: $senderAddress->getHouseNumber(),
-                        postalCode: $senderAddress->getPostalCode(),
-                        companyName: $senderAddress->getCompanyName(),
-                        departmentName: $senderAddress->getDepartmentName(),
-                        street: $senderAddress->getStreet(),
-                        houseNumberAddition: $senderAddress->getHouseNumberAddition(),
-                        city: $senderAddress->getCity(),
+                        countryIso: Country::fromValue($senderAddressDTO->getCountryIso()),
+                        houseNumber: $senderAddressDTO->getHouseNumber(),
+                        postalCode: $senderAddressDTO->getPostalCode(),
+                        companyName: $senderAddressDTO->getCompanyName(),
+                        departmentName: $senderAddressDTO->getDepartmentName(),
+                        street: $senderAddressDTO->getStreet(),
+                        houseNumberAddition: $senderAddressDTO->getHouseNumberAddition(),
+                        city: $senderAddressDTO->getCity(),
                     )
                 )
             )
             ->receiver(
                 receiver: ShipmentParty::asReceiver(
                     address: new Address(
-                        countryIso: Country::fromValue($recipientAddress->getCountryIso()),
-                        postalCode: $recipientAddress->getPostalCode(),
-                        companyName: $recipientAddress->getCompanyName(),
-                        departmentName: $recipientAddress->getDepartmentName(),
-                        city: $recipientAddress->getCity(),
-                        addressLine: $recipientAddress->getStreet(),
+                        countryIso: Country::fromValue($recipientAddressDTO->getCountryIso()),
+                        postalCode: $recipientAddressDTO->getPostalCode(),
+                        companyName: $recipientAddressDTO->getCompanyName(),
+                        departmentName: $recipientAddressDTO->getDepartmentName(),
+                        city: $recipientAddressDTO->getCity(),
+                        addressLine: $recipientAddressDTO->getFullAddress(),
                     ),
                     contact: new Contact(
-                        email: $contact->getEmail(),
-                        firstName: $contact->getFirstName(),
-                        lastName: $contact->getLastName(),
-                        language: match ($contact->getLanguageCode()) {
+                        email: $contactDTO->getEmail(),
+                        firstName: $contactDTO->getFirstName(),
+                        lastName: $contactDTO->getLastName(),
+                        language: match ($contactDTO->getLanguageCode()) {
                             'NL' => Language::NL,
                             'FR' => Language::FR,
                             default => Language::EN,
                         }
                     ),
-                    receiverType: empty($recipientAddress->getCompanyName()) ? ReceiverType::Consumer : ReceiverType::Business
+                    receiverType: empty($recipientAddressDTO->getCompanyName()) ? ReceiverType::Consumer : ReceiverType::Business
                 )
             );
     }
 
-    /** @param ShipmentItemDTO[] $shipmentItems */
+    /** @param ShipmentItemDTO[] $shipmentItemDTOs */
     protected function hydrateItems(
         ShipmentDeliveryRequest $payload,
-        array                   $shipmentItems,
+        ShipmentDTO             $shipmentDTO,
+        array                   $shipmentItemDTOs,
     ): void
     {
-        foreach ($shipmentItems as $item) {
+        foreach ($shipmentItemDTOs as $item) {
             $payload->addItem(
                 new ShippingItem(
+                    barcode: $shipmentDTO->getBarCode(),
                     dimensions: new Dimensions(
                         weightGr: $item->getWeightInGrams()
                     ),
@@ -137,25 +145,25 @@ class ShipmentService
 
     protected function hydrateLabelSettings(
         ShipmentDeliveryRequest $payload,
-        LabelSettingsDTO        $labelSettings,
+        LabelSettingsDTO        $labelSettingsDTO,
     ): void
     {
         $payload->labelSettings(
             new LabelSettings(
-                outputType: match ($labelSettings->getLabelType()) {
+                outputType: match ($labelSettingsDTO->getLabelType()) {
                     default => LabelOutputType::PDF,
                     LabelType::ZPL => LabelOutputType::ZPL,
                     LabelType::JPG => LabelOutputType::JPG,
                     LabelType::GIF => LabelOutputType::GIF,
                     LabelType::PNG => LabelOutputType::PNG,
                 },
-                resolution: match ($labelSettings->getLabelResolution()) {
+                resolution: match ($labelSettingsDTO->getLabelResolution()) {
                     default => null,
                     LabelResolution::DPI_200 => PostnlLabelResolution::DPI_200,
                     LabelResolution::DPI_300 => PostnlLabelResolution::DPI_300,
                     LabelResolution::DPI_600 => PostnlLabelResolution::DPI_600,
                 },
-                pageOrientation: match ($labelSettings->getLabelOrientation()) {
+                pageOrientation: match ($labelSettingsDTO->getLabelOrientation()) {
                     default => LabelPageOrientation::Landscape,
                     LabelOrientation::PORTRAIT => LabelPageOrientation::Portrait,
                 },
@@ -165,7 +173,7 @@ class ShipmentService
                  * Passing LabelMergeType::PdfA6ToA4 will create a combined A4 label in the 'mergedLabel' field of the response.
                  */
                 mergeType: null,
-                positioning: match ($labelSettings->getLabelPosition()) {
+                positioning: match ($labelSettingsDTO->getLabelPosition()) {
                     default => null,
                     LabelPosition::TOP_LEFT => LabelPositioning::TopLeft,
                     LabelPosition::TOP_RIGHT => LabelPositioning::TopRight,

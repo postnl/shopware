@@ -22,15 +22,15 @@ class Client implements ClientInterface
     ) {}
 
     /**
-     * @param ShipmentItemDTO[] $shipmentItems
+     * @param ShipmentItemDTO[] $shipmentItemDTOs
      */
     public function createShipment(
-        ShipmentDTO      $shipment,
-        AddressDTO       $senderAddress,
-        AddressDTO       $recipientAddress,
-        ContactDTO       $contact,
-        array            $shipmentItems,
-        LabelSettingsDTO $labelSettings = new LabelSettingsDTO(),
+        ShipmentDTO      $shipmentDTO,
+        AddressDTO       $senderAddressDTO,
+        AddressDTO       $recipientAddressDTO,
+        ContactDTO       $contactDTO,
+        array            $shipmentItemDTOs,
+        LabelSettingsDTO $labelSettingsDTO = new LabelSettingsDTO(),
     ): void
     {
         if (!$this->shipmentService instanceof ShipmentService) {
@@ -38,12 +38,12 @@ class Client implements ClientInterface
         }
 
         $this->shipmentService->createShipment(
-            $shipment,
-            $senderAddress,
-            $recipientAddress,
-            $contact,
-            $shipmentItems,
-            $labelSettings
+            $shipmentDTO,
+            $senderAddressDTO,
+            $recipientAddressDTO,
+            $contactDTO,
+            $shipmentItemDTOs,
+            $labelSettingsDTO
         );
     }
 }

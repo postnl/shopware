@@ -11,25 +11,39 @@ use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ContactDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\LabelSettingsDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentItemDTO;
+use PostNL\Shopware6\Service\PostNLNew\V2\Service\ShipmentService;
 
 class Client implements ClientInterface
 {
+    protected ?ShipmentService $shipmentService = null;
+
     public function __construct(
         protected PostNL $client
     ) {}
 
     /**
-     * @param ShipmentItemDTO[] $shipmentItems
+     * @param ShipmentItemDTO[] $shipmentItemDTOs
      */
     public function createShipment(
-        ShipmentDTO      $shipment,
-        AddressDTO       $senderAddress,
-        AddressDTO       $recipientAddress,
-        ContactDTO       $contact,
-        array            $shipmentItems,
-        LabelSettingsDTO $labelSettings = new LabelSettingsDTO(),
+        ShipmentDTO      $shipmentDTO,
+        AddressDTO       $senderAddressDTO,
+        AddressDTO       $recipientAddressDTO,
+        ContactDTO       $contactDTO,
+        array            $shipmentItemDTOs,
+        LabelSettingsDTO $labelSettingsDTO = new LabelSettingsDTO(),
     ): void
     {
-        throw new \Exception('Not implemented');
+        if (!$this->shipmentService instanceof ShipmentService) {
+            $this->shipmentService = new ShipmentService($this->client);
+        }
+
+        $this->shipmentService->createShipment(
+            $shipmentDTO,
+            $senderAddressDTO,
+            $recipientAddressDTO,
+            $contactDTO,
+            $shipmentItemDTOs,
+            $labelSettingsDTO
+        );
     }
 }

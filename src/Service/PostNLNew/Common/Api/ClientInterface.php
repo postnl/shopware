@@ -13,14 +13,14 @@ use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentItemDTO;
 interface ClientInterface
 {
     /**
-     * @param ShipmentItemDTO[] $shipmentItems
+     * @param ShipmentItemDTO[] $shipmentItemDTOs
      */
     public function createShipment(
-        ShipmentDTO      $shipment,
-        AddressDTO       $senderAddress,
-        AddressDTO       $recipientAddress,
-        ContactDTO       $contact,
-        array            $shipmentItems,
-        LabelSettingsDTO $labelSettings = new LabelSettingsDTO(),
+        ShipmentDTO      $shipmentDTO,
+        AddressDTO       $senderAddressDTO,
+        AddressDTO       $recipientAddressDTO,
+        ContactDTO       $contactDTO,
+        array            $shipmentItemDTOs,
+        LabelSettingsDTO $labelSettingsDTO = new LabelSettingsDTO(),
     ): void;
 }
