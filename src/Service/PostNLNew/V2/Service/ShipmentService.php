@@ -12,7 +12,6 @@ use Firstred\PostNL\Entity\ProductOption;
 use Firstred\PostNL\Entity\Request\GetLocation;
 use Firstred\PostNL\Entity\Shipment;
 use Firstred\PostNL\PostNL;
-use PostNL\Shopware6\Service\PostNL\Label\PrinterFileType;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\AddressDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ContactDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\LabelSettingsDTO;
@@ -23,6 +22,7 @@ use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentType\PickupShipmentTyp
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\DeliveryWindow;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelResolution;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelType;
+use PostNL\Shopware6\Service\PostNLNew\V2\Enum\PrinterType;
 
 class ShipmentService
 {
@@ -210,21 +210,22 @@ class ShipmentService
     protected function getPrinterType(LabelSettingsDTO $labelSettingsDTO): string
     {
         $prefix = match ($labelSettingsDTO->getLabelType()) {
-            LabelType::GIF => PrinterFileType::GIFPrefix,
-            LabelType::JPG => PrinterFileType::JPGPrefix,
-            LabelType::ZPL => PrinterFileType::ZPLPrefix,
-            default => PrinterFileType::PDFPrefix,
+            LabelType::GIF => PrinterType::GIF,
+            LabelType::JPG => PrinterType::JPG,
+            LabelType::ZPL => PrinterType::ZPL,
+            default => PrinterType::PDF,
         };
 
-        if ($labelSettingsDTO->getLabelType() !== LabelType::PDF && $labelSettingsDTO->getLabelResolution()) {
-            $resolution = match ($labelSettingsDTO->getLabelResolution()) {
-                LabelResolution::DPI_200 => '200',
-                LabelResolution::DPI_300 => '300',
-                LabelResolution::DPI_600 => '600',
-            };
-            $prefix .= ' ' . $resolution;
+        if (is_null($labelSettingsDTO->getLabelResolution())) {
+            return $prefix->value;
         }
 
-        return $prefix;
+        $resolution = match ($labelSettingsDTO->getLabelResolution()) {
+            LabelResolution::DPI_200 => '200 dpi',
+            LabelResolution::DPI_300 => '300 dpi',
+            LabelResolution::DPI_600 => '600 dpi',
+        };
+
+        return sprintf('%s %s', $prefix->value, $resolution);
     }
 }

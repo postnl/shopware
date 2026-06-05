@@ -44,7 +44,7 @@ class LabelSettingsDTO extends Struct
     public function getLabelResolution(): ?LabelResolution
     {
         return match($this->labelType) {
-            LabelType::GIF, LabelType::JPG, LabelType::PNG => $this->labelResolution ?? LabelResolution::DPI_200,
+            LabelType::GIF, LabelType::JPG, LabelType::PNG, LabelType::ZPL => $this->labelResolution ?? LabelResolution::DPI_200,
             default => null,
         };
     }
