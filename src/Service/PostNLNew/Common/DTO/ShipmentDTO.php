@@ -10,13 +10,13 @@ use Shopware\Core\Framework\Struct\Struct;
 
 class ShipmentDTO extends Struct
 {
-    public const ACT_CREATE_LABEL = 0b01;
-    public const ACT_PREANNOUNCE  = 0b10;
+    public const CREATE_LABEL = 0b01;
+    public const PREANNOUNCE  = 0b10;
 
     public function __construct(
         protected ShipmentTypeInterface $shipmentType,
         protected PackageType           $packageType,
-        protected int                   $action = self::ACT_CREATE_LABEL | self::ACT_PREANNOUNCE,
+        protected int                   $action = self::CREATE_LABEL | self::PREANNOUNCE,
         protected ?string               $barcode = null,
         protected ?string               $reference = null,
     ) {}
@@ -53,12 +53,12 @@ class ShipmentDTO extends Struct
 
     public function isCreateLabel(): bool
     {
-        return (bool)($this->action & self::ACT_CREATE_LABEL);
+        return (bool)($this->action & self::CREATE_LABEL);
     }
 
     public function isPreAnnounce(): bool
     {
-        return (bool)($this->action & self::ACT_PREANNOUNCE);
+        return (bool)($this->action & self::PREANNOUNCE);
     }
 
     public function getBarcode(): ?string

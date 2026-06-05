@@ -22,6 +22,7 @@ use PostNL\Sdk\RequestData\V4\CustomerReferences;
 use Postnl\Sdk\RequestData\V4\Dimensions;
 use Postnl\Sdk\RequestData\V4\LabelSettings;
 use Postnl\Sdk\RequestData\V4\Services;
+use Postnl\Sdk\RequestData\V4\ShipmentDelivery\DeliveryLocation;
 use Postnl\Sdk\RequestData\V4\ShipmentDelivery\ShipmentDeliveryRequest;
 use Postnl\Sdk\RequestData\V4\ShipmentParty;
 use Postnl\Sdk\ResponseData\V4\ShippingItem;
@@ -31,6 +32,7 @@ use PostNL\Shopware6\Service\PostNLNew\Common\DTO\LabelSettingsDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentItemDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentOptionsDTO;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentType\PickupShipmentType;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\AgeCheck;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\ConfirmationType;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\DeliveryWindow;
@@ -62,6 +64,7 @@ class ShipmentService
         $this->hydrateItems($request, $shipmentDTO, $shipmentItemDTOs);
         $this->hydrateLabelSettings($request, $labelSettingsDTO);
         $this->hydrateServices($request, $shipmentOptionsDTO);
+        $this->hydratePickupPoint($request, $shipmentDTO);
 
         try {
             $response = match (true) {
@@ -242,4 +245,20 @@ class ShipmentService
         );
     }
 
+    protected function hydratePickupPoint(
+        ShipmentDeliveryRequest $request,
+        ShipmentDTO             $shipmentDTO,
+    ): void
+    {
+        $shipmentType = $shipmentDTO->getShipmentType();
+        if (!$shipmentType instanceof PickupShipmentType) {
+            return;
+        }
+
+        $request->deliveryLocation(
+            deliveryLocation: new DeliveryLocation(
+                pickupLocationId: $shipmentType->getLocationId()
+            )
+        );
+    }
 }

@@ -9,6 +9,7 @@ use Firstred\PostNL\Entity\Amount;
 use Firstred\PostNL\Entity\Contact;
 use Firstred\PostNL\Entity\Dimension;
 use Firstred\PostNL\Entity\ProductOption;
+use Firstred\PostNL\Entity\Request\GetLocation;
 use Firstred\PostNL\Entity\Shipment;
 use Firstred\PostNL\PostNL;
 use PostNL\Shopware6\Service\PostNL\Label\PrinterFileType;
@@ -18,6 +19,7 @@ use PostNL\Shopware6\Service\PostNLNew\Common\DTO\LabelSettingsDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentItemDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentOptionsDTO;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentType\PickupShipmentType;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\DeliveryWindow;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelResolution;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelType;
@@ -51,6 +53,7 @@ class ShipmentService
         $this->hydrateItems($shipment, $shipmentItemDTOs);
         $this->hydrateOptions($shipment, $shipmentOptionsDTO);
         $this->hydrateInsurance($shipment, $shipmentOptionsDTO);
+        $this->hydratePickupPoint($shipment, $shipmentDTO);
 
         $printerType = $this->getPrinterType($labelSettingsDTO);
 
@@ -173,6 +176,33 @@ class ShipmentService
         $amount->setValue((string)$shipmentOptionsDTO->getInsuredValue());
 
         $shipment->setAmounts([$amount]);
+    }
+
+    protected function hydratePickupPoint(
+        Shipment    $shipment,
+        ShipmentDTO $shipmentDTO,
+    ): void
+    {
+        $shipmentType = $shipmentDTO->getShipmentType();
+        if (!$shipmentType instanceof PickupShipmentType) {
+            return;
+        }
+
+        $response = $this->client->getLocation(new GetLocation(LocationCode: $shipmentType->getLocationId()));
+        $pickupPoint = $response->getGetLocationsResult()->getResponseLocation()[0];
+
+        $address = $pickupPoint->getAddress();
+        $address->setAddressType('09');
+        $address->setCompanyName($pickupPoint->getName());
+
+        $shipment->setAddresses(
+            [
+                ...$shipment->getAddresses(),
+                $address,
+            ]
+        );
+
+        $shipment->setDeliveryAddress('09');
     }
 
     protected function getPrinterType(LabelSettingsDTO $labelSettingsDTO): string
