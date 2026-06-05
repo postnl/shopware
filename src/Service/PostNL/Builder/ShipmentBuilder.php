@@ -240,7 +240,8 @@ class ShipmentBuilder
                 ],
                 $context
             );
-        } else {
+        }
+        else {
             //= Addresses ====
             $addresses[] = $this->buildReceiverAddress($order);
 
@@ -284,7 +285,7 @@ class ShipmentBuilder
 
         //= Product Options ====
         $shipment->setProductOptions($this->buildProductOptions($order, $product, $context));
-//dd($shipment);
+
         return $shipment;
     }
 

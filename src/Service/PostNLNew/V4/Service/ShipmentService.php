@@ -18,7 +18,7 @@ use Postnl\Sdk\Enums\Payload\ReceiverType;
 use Postnl\Sdk\Enums\Payload\ShipmentType as PostnlShipmentType;
 use Postnl\Sdk\RequestData\V4\Address;
 use Postnl\Sdk\RequestData\V4\Contact;
-use PostNL\Sdk\RequestData\V4\CustomerReferences;
+use Postnl\Sdk\RequestData\V4\CustomerReferences;
 use Postnl\Sdk\RequestData\V4\Dimensions;
 use Postnl\Sdk\RequestData\V4\LabelSettings;
 use Postnl\Sdk\RequestData\V4\Services;
@@ -133,7 +133,8 @@ class ShipmentService
                     ),
                     receiverType: empty($recipientAddressDTO->getCompanyName()) ? ReceiverType::Consumer : ReceiverType::Business
                 )
-            );
+            )
+            ->handoverDate(date: $shipmentDTO->getHandoverDate()->format(DATE_ATOM));
     }
 
     /** @param ShipmentItemDTO[] $shipmentItemDTOs */
@@ -147,9 +148,12 @@ class ShipmentService
             $request->addItem(
                 new ShippingItem(
                     barcode: $shipmentDTO->getBarCode(),
-                    customerReferences: new CustomerReferences(
-                        shipmentReference: $shipmentDTO->getReference()
-                    ),
+                    customerReferences: match (is_string($shipmentDTO->getReference())) {
+                        true => new CustomerReferences(
+                            shipmentReference: $shipmentDTO->getReference()
+                        ),
+                        default => null,
+                    },
                     dimensions: new Dimensions(
                         weightGr: $item->getWeightInGrams()
                     ),

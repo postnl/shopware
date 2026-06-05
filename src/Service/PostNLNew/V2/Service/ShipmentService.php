@@ -106,9 +106,10 @@ class ShipmentService
         $shipment->setBarcode($shipmentDTO->getBarcode());
         $shipment->setAddresses([$senderAddress, $recipientAddress]);
         $shipment->setContacts([$contact]);
+        $shipment->setDeliveryAddress('01');
+        $shipment->setDeliveryDate($shipmentDTO->getDeliveryDate());
         $shipment->setProductCodeDelivery($shipmentOptionsDTO->getProductCode());
         $shipment->setReference($shipmentDTO->getReference());
-        $shipment->setDeliveryAddress('01');
 
         return $shipment;
     }
@@ -156,10 +157,11 @@ class ShipmentService
                 DeliveryWindow::Guaranteed_1000 => new ProductOption('118', '007'),
                 DeliveryWindow::Guaranteed_1200 => new ProductOption('118', '008'),
                 DeliveryWindow::Guaranteed_1700 => new ProductOption('118', '012'),
+                default => null,
             };
         }
 
-        $shipment->setProductOptions($productOptions);
+        $shipment->setProductOptions(array_filter($productOptions));
     }
 
     protected function hydrateInsurance(
