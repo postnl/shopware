@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace PostNL\Shopware6\Service\PostNLNew\V2\Service;
 
 use Firstred\PostNL\Entity\Address;
+use Firstred\PostNL\Entity\Amount;
 use Firstred\PostNL\Entity\Contact;
 use Firstred\PostNL\Entity\Dimension;
+use Firstred\PostNL\Entity\ProductOption;
 use Firstred\PostNL\Entity\Shipment;
 use Firstred\PostNL\PostNL;
 use PostNL\Shopware6\Service\PostNL\Label\PrinterFileType;
@@ -15,6 +17,8 @@ use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ContactDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\LabelSettingsDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentItemDTO;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentOptionsDTO;
+use PostNL\Shopware6\Service\PostNLNew\Common\Enum\DeliveryWindow;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelResolution;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelType;
 
@@ -25,23 +29,28 @@ class ShipmentService
     ) {}
 
     /**
-     * @param ShipmentItemDTO[] $shipmentItems
+     * @param ShipmentItemDTO[] $shipmentItemDTOs
      */
     public function createShipment(
-        ShipmentDTO      $shipmentDTO,
-        AddressDTO       $senderAddressDTO,
-        AddressDTO       $recipientAddressDTO,
-        ContactDTO       $contactDTO,
-        array            $shipmentItemDTOs,
-        LabelSettingsDTO $labelSettingsDTO = new LabelSettingsDTO(),
+        ShipmentDTO        $shipmentDTO,
+        AddressDTO         $senderAddressDTO,
+        AddressDTO         $recipientAddressDTO,
+        ContactDTO         $contactDTO,
+        ShipmentOptionsDTO $shipmentOptionsDTO,
+        array              $shipmentItemDTOs,
+        LabelSettingsDTO   $labelSettingsDTO = new LabelSettingsDTO(),
     ): void
     {
-        if(!$shipmentDTO->isCreateLabel()) {
-            throw new \Exception(sprintf('This method is for creating labels only. Use "%s" instead for preannouncements only.', self::class . '::createPreAnnouncement'));
+        if (!$shipmentDTO->isCreateLabel()) {
+            throw new \Exception(
+                sprintf('This method is for creating labels only. Use "%s" instead for preannouncements only.', self::class . '::createPreAnnouncement')
+            );
         }
 
-        $shipment = $this->buildShipment($shipmentDTO, $senderAddressDTO, $recipientAddressDTO, $contactDTO);
+        $shipment = $this->buildShipment($shipmentDTO, $senderAddressDTO, $recipientAddressDTO, $contactDTO, $shipmentOptionsDTO);
         $this->hydrateItems($shipment, $shipmentItemDTOs);
+        $this->hydrateOptions($shipment, $shipmentOptionsDTO);
+        $this->hydrateInsurance($shipment, $shipmentOptionsDTO);
 
         $printerType = $this->getPrinterType($labelSettingsDTO);
 
@@ -58,10 +67,11 @@ class ShipmentService
     }
 
     protected function buildShipment(
-        ShipmentDTO $shipmentDTO,
-        AddressDTO  $senderAddressDTO,
-        AddressDTO  $recipientAddressDTO,
-        ContactDTO  $contactDTO,
+        ShipmentDTO        $shipmentDTO,
+        AddressDTO         $senderAddressDTO,
+        AddressDTO         $recipientAddressDTO,
+        ContactDTO         $contactDTO,
+        ShipmentOptionsDTO $shipmentOptionsDTO,
     ): Shipment
     {
         $senderAddress = new Address();
@@ -93,7 +103,8 @@ class ShipmentService
         $shipment->setBarcode($shipmentDTO->getBarcode());
         $shipment->setAddresses([$senderAddress, $recipientAddress]);
         $shipment->setContacts([$contact]);
-        $shipment->setProductCodeDelivery($shipmentDTO->getProductCode());
+        $shipment->setProductCodeDelivery($shipmentOptionsDTO->getProductCode());
+        $shipment->setReference($shipmentDTO->getReference());
         $shipment->setDeliveryAddress('01');
 
         return $shipment;
@@ -101,7 +112,7 @@ class ShipmentService
 
     /** @param ShipmentItemDTO[] $shipmentItemDTOs */
     protected function hydrateItems(
-        Shipment $payload,
+        Shipment $shipment,
         array    $shipmentItemDTOs,
     ): void
     {
@@ -110,7 +121,58 @@ class ShipmentService
             $totalWeight += $item->getWeightInGrams();
         }
 
-        $payload->setDimension(new Dimension((string)$totalWeight));
+        $shipment->setDimension(new Dimension((string)$totalWeight));
+    }
+
+    protected function hydrateOptions(
+        Shipment           $shipment,
+        ShipmentOptionsDTO $shipmentOptionsDTO,
+    ): void
+    {
+        $productOptions = [];
+
+        if (
+            in_array(
+                $shipmentOptionsDTO->getProductCode(),
+                [
+                    '3085',
+                    '3087',
+                    '3089',
+                    '3090',
+                    '3094',
+                    '3096',
+                    '3189',
+                    '3385',
+                    '3389',
+                    '3390',
+                ]
+            )
+        ) {
+            $productOptions[] = match ($shipmentOptionsDTO->getDeliveryWindow()) {
+                DeliveryWindow::Evening => new ProductOption('118', '006'),
+                DeliveryWindow::Guaranteed_1000 => new ProductOption('118', '007'),
+                DeliveryWindow::Guaranteed_1200 => new ProductOption('118', '008'),
+                DeliveryWindow::Guaranteed_1700 => new ProductOption('118', '012'),
+            };
+        }
+
+        $shipment->setProductOptions($productOptions);
+    }
+
+    protected function hydrateInsurance(
+        Shipment           $shipment,
+        ShipmentOptionsDTO $shipmentOptionsDTO,
+    ): void
+    {
+        if (is_null($shipmentOptionsDTO->getInsuredValue())) {
+            return;
+        }
+
+        $amount = new Amount();
+        $amount->setAmountType('02');
+        $amount->setValue((string)$shipmentOptionsDTO->getInsuredValue());
+
+        $shipment->setAmounts([$amount]);
     }
 
     protected function getPrinterType(LabelSettingsDTO $labelSettingsDTO): string

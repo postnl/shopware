@@ -6,18 +6,22 @@ namespace PostNL\Shopware6\Service\PostNLNew\V4\Service;
 
 use Postnl\Sdk\Client\Client;
 use Postnl\Sdk\Enums\Payload\Country;
-use Postnl\Sdk\Enums\Payload\LabelMergeType;
+use Postnl\Sdk\Enums\Payload\DeliveryConfirmation;
+use Postnl\Sdk\Enums\Payload\DeliveryWindowGuaranteed;
+use Postnl\Sdk\Enums\Payload\DeliveryWindowService;
 use Postnl\Sdk\Enums\Payload\LabelOutputType;
 use Postnl\Sdk\Enums\Payload\LabelPageOrientation;
-use Postnl\Sdk\Enums\Payload\LabelPositioning;
 use Postnl\Sdk\Enums\Payload\LabelResolution as PostnlLabelResolution;
 use Postnl\Sdk\Enums\Payload\Language;
+use Postnl\Sdk\Enums\Payload\MinimalAgeCheck;
 use Postnl\Sdk\Enums\Payload\ReceiverType;
 use Postnl\Sdk\Enums\Payload\ShipmentType as PostnlShipmentType;
 use Postnl\Sdk\RequestData\V4\Address;
 use Postnl\Sdk\RequestData\V4\Contact;
+use PostNL\Sdk\RequestData\V4\CustomerReferences;
 use Postnl\Sdk\RequestData\V4\Dimensions;
 use Postnl\Sdk\RequestData\V4\LabelSettings;
+use Postnl\Sdk\RequestData\V4\Services;
 use Postnl\Sdk\RequestData\V4\ShipmentDelivery\ShipmentDeliveryRequest;
 use Postnl\Sdk\RequestData\V4\ShipmentParty;
 use Postnl\Sdk\ResponseData\V4\ShippingItem;
@@ -26,8 +30,11 @@ use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ContactDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\LabelSettingsDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentItemDTO;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentOptionsDTO;
+use PostNL\Shopware6\Service\PostNLNew\Common\Enum\AgeCheck;
+use PostNL\Shopware6\Service\PostNLNew\Common\Enum\ConfirmationType;
+use PostNL\Shopware6\Service\PostNLNew\Common\Enum\DeliveryWindow;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelOrientation;
-use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelPosition;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelResolution;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelType;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\PackageType;
@@ -39,23 +46,25 @@ class ShipmentService
     ) {}
 
     /**
-     * @param ShipmentItemDTO[] $shipmentItems
+     * @param ShipmentItemDTO[] $shipmentItemDTOs
      */
     public function createShipment(
-        ShipmentDTO      $shipmentDTO,
-        AddressDTO       $senderAddressDTO,
-        AddressDTO       $recipientAddressDTO,
-        ContactDTO       $contactDTO,
-        array            $shipmentItemDTOs,
-        LabelSettingsDTO $labelSettingsDTO = new LabelSettingsDTO(),
+        ShipmentDTO        $shipmentDTO,
+        AddressDTO         $senderAddressDTO,
+        AddressDTO         $recipientAddressDTO,
+        ContactDTO         $contactDTO,
+        ShipmentOptionsDTO $shipmentOptionsDTO,
+        array              $shipmentItemDTOs,
+        LabelSettingsDTO   $labelSettingsDTO = new LabelSettingsDTO(),
     ): void
     {
         $request = $this->buildShipment($shipmentDTO, $senderAddressDTO, $recipientAddressDTO, $contactDTO);
         $this->hydrateItems($request, $shipmentDTO, $shipmentItemDTOs);
         $this->hydrateLabelSettings($request, $labelSettingsDTO);
+        $this->hydrateServices($request, $shipmentOptionsDTO);
 
         try {
-            $response = match(true) {
+            $response = match (true) {
                 default => $this->client->shipmentDelivery()->labelConfirm($request),
                 $shipmentDTO->isCreateLabel() && $shipmentDTO->isPreAnnounce() => $this->client->shipmentDelivery()->labelConfirm($request),
                 $shipmentDTO->isCreateLabel() => $this->client->labelling()->requestLabel($request),
@@ -81,7 +90,7 @@ class ShipmentService
         return (new ShipmentDeliveryRequest())
             ->shipmentType(
                 shipmentType: match ($shipmentDTO->getPackageType()) {
-                    PackageType::LETTER => PostnlShipmentType::Letter,
+                    PackageType::Letter => PostnlShipmentType::Letter,
                     default => PostnlShipmentType::Parcel,
                 }
             )
@@ -126,15 +135,18 @@ class ShipmentService
 
     /** @param ShipmentItemDTO[] $shipmentItemDTOs */
     protected function hydrateItems(
-        ShipmentDeliveryRequest $payload,
+        ShipmentDeliveryRequest $request,
         ShipmentDTO             $shipmentDTO,
         array                   $shipmentItemDTOs,
     ): void
     {
         foreach ($shipmentItemDTOs as $item) {
-            $payload->addItem(
+            $request->addItem(
                 new ShippingItem(
                     barcode: $shipmentDTO->getBarCode(),
+                    customerReferences: new CustomerReferences(
+                        shipmentReference: $shipmentDTO->getReference()
+                    ),
                     dimensions: new Dimensions(
                         weightGr: $item->getWeightInGrams()
                     ),
@@ -144,11 +156,11 @@ class ShipmentService
     }
 
     protected function hydrateLabelSettings(
-        ShipmentDeliveryRequest $payload,
+        ShipmentDeliveryRequest $request,
         LabelSettingsDTO        $labelSettingsDTO,
     ): void
     {
-        $payload->labelSettings(
+        $request->labelSettings(
             new LabelSettings(
                 outputType: match ($labelSettingsDTO->getLabelType()) {
                     default => LabelOutputType::PDF,
@@ -163,24 +175,71 @@ class ShipmentService
                     LabelResolution::DPI_300 => PostnlLabelResolution::DPI_300,
                     LabelResolution::DPI_600 => PostnlLabelResolution::DPI_600,
                 },
+                /**
+                 * Orientation was not supported in V2, labels were always printed in landscape mode,
+                 * which is why the default value for V4 is Landscape.
+                 */
                 pageOrientation: match ($labelSettingsDTO->getLabelOrientation()) {
                     default => LabelPageOrientation::Landscape,
-                    LabelOrientation::PORTRAIT => LabelPageOrientation::Portrait,
+                    LabelOrientation::Portrait => LabelPageOrientation::Portrait,
                 },
-                /**
-                 * Passing null will create a single A6 label in the 'label' field of the response.
-                 * Passing LabelMergeType::SinglePdf will create a single A6 label in the 'mergedLabel' field of the response.
-                 * Passing LabelMergeType::PdfA6ToA4 will create a combined A4 label in the 'mergedLabel' field of the response.
-                 */
-                mergeType: null,
-                positioning: match ($labelSettingsDTO->getLabelPosition()) {
-                    default => null,
-                    LabelPosition::TOP_LEFT => LabelPositioning::TopLeft,
-                    LabelPosition::TOP_RIGHT => LabelPositioning::TopRight,
-                    LabelPosition::BOTTOM_LEFT => LabelPositioning::BottomLeft,
-                    LabelPosition::BOTTOM_RIGHT => LabelPositioning::BottomRight,
-                },
+            /**
+             * Disabled. We will merge PDFs ourselves.
+             *
+             * Passing null will create a single A6 label in the 'label' field of the response.
+             * Passing LabelMergeType::SinglePdf will create a single A6 label in the 'mergedLabel' field of the response.
+             * Passing LabelMergeType::PdfA6ToA4 will create a combined A4 label in the 'mergedLabel' field of the response.
+             *
+             * mergeType: null,
+             * positioning: match ($labelSettingsDTO->getLabelPosition()) {
+             * default => null,
+             * LabelPosition::TOP_LEFT => LabelPositioning::TopLeft,
+             * LabelPosition::TOP_RIGHT => LabelPositioning::TopRight,
+             * LabelPosition::BOTTOM_LEFT => LabelPositioning::BottomLeft,
+             * LabelPosition::BOTTOM_RIGHT => LabelPositioning::BottomRight,
+             * },
+             *
+             * /**/
             )
         );
     }
+
+    protected function hydrateServices(
+        ShipmentDeliveryRequest $request,
+        ShipmentOptionsDTO      $shipmentOptionsDTO,
+    ): void
+    {
+        $request->services(
+            new Services(
+                statedAddressOnly: $shipmentOptionsDTO->getStatedAddressOnly(),
+                returnWhenNotHome: $shipmentOptionsDTO->getReturnWhenNotHome(),
+                adrLq: $shipmentOptionsDTO->getAdrLq(),
+                registered: $shipmentOptionsDTO->getRegistered(),
+                deliveryWindow: new \Postnl\Sdk\RequestData\V4\DeliveryWindow(
+                    service: match ($shipmentOptionsDTO->getDeliveryWindow()) {
+                        default => DeliveryWindowService::Daytime,
+                        DeliveryWindow::Evening => DeliveryWindowService::Evening,
+                    },
+                    guaranteedBefore: match ($shipmentOptionsDTO->getDeliveryWindow()) {
+                        default => null,
+                        DeliveryWindow::Guaranteed_1000 => DeliveryWindowGuaranteed::Before_10_00,
+                        DeliveryWindow::Guaranteed_1200 => DeliveryWindowGuaranteed::Before_12_00,
+                        DeliveryWindow::Guaranteed_1700 => DeliveryWindowGuaranteed::Before_17_00,
+                    }
+                ),
+                minimalAgeCheck: match ($shipmentOptionsDTO->getAgeCheck()) {
+                    default => null,
+                    AgeCheck::Age16Plus => MinimalAgeCheck::AGE_16_PLUS,
+                    AgeCheck::Age18Plus => MinimalAgeCheck::AGE_18_PLUS,
+                },
+                deliveryConfirmation: match ($shipmentOptionsDTO->getConfirmation()) {
+                    default => null,
+                    ConfirmationType::DeliveryCode => DeliveryConfirmation::DELIVERY_CODE,
+                    ConfirmationType::Signature => DeliveryConfirmation::SIGNATURE,
+                },
+                insuredValue: $shipmentOptionsDTO->getInsuredValue(),
+            )
+        );
+    }
+
 }

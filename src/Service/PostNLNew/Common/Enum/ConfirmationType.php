@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace PostNL\Shopware6\Service\PostNLNew\Common\Enum;
 
-enum ShipmentType
+enum ConfirmationType
 {
-    case DELIVERY;
-    case PICKUP;
+    case Signature;
+    case DeliveryCode;
 }

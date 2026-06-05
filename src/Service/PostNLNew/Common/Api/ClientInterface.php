@@ -9,6 +9,7 @@ use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ContactDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\LabelSettingsDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentItemDTO;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentOptionsDTO;
 
 interface ClientInterface
 {
@@ -16,11 +17,12 @@ interface ClientInterface
      * @param ShipmentItemDTO[] $shipmentItemDTOs
      */
     public function createShipment(
-        ShipmentDTO      $shipmentDTO,
-        AddressDTO       $senderAddressDTO,
-        AddressDTO       $recipientAddressDTO,
-        ContactDTO       $contactDTO,
-        array            $shipmentItemDTOs,
-        LabelSettingsDTO $labelSettingsDTO = new LabelSettingsDTO(),
+        ShipmentDTO        $shipmentDTO,
+        AddressDTO         $senderAddressDTO,
+        AddressDTO         $recipientAddressDTO,
+        ContactDTO         $contactDTO,
+        ShipmentOptionsDTO $shipmentOptionsDTO,
+        array              $shipmentItemDTOs,
+        LabelSettingsDTO   $labelSettingsDTO = new LabelSettingsDTO(),
     ): void;
 }

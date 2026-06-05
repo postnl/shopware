@@ -6,6 +6,6 @@ namespace PostNL\Shopware6\Service\PostNLNew\Common\Enum;
 
 enum LabelOrientation
 {
-    case PORTRAIT;
-    case LANDSCAPE;
+    case Portrait;
+    case Landscape;
 }

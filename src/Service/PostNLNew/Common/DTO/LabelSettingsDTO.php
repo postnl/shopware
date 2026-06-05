@@ -14,7 +14,7 @@ use Shopware\Core\Framework\Struct\Struct;
 class LabelSettingsDTO extends Struct
 {
     public function __construct(
-        protected LabelOrientation $labelOrientation = LabelOrientation::LANDSCAPE,
+        protected LabelOrientation $labelOrientation = LabelOrientation::Landscape,
         protected LabelType        $labelType = LabelType::PDF,
         protected ?LabelResolution $labelResolution = null,
         protected ?LabelPosition   $labelPosition = null,

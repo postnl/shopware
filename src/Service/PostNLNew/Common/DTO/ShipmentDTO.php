@@ -4,30 +4,29 @@ declare(strict_types=1);
 
 namespace PostNL\Shopware6\Service\PostNLNew\Common\DTO;
 
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentType\ShipmentTypeInterface;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\PackageType;
-use PostNL\Shopware6\Service\PostNLNew\Common\Enum\ShipmentType;
 use Shopware\Core\Framework\Struct\Struct;
 
 class ShipmentDTO extends Struct
 {
-    public const CREATE_LABEL = 0b01;
-    public const PREANNOUNCE = 0b10;
+    public const ACT_CREATE_LABEL = 0b01;
+    public const ACT_PREANNOUNCE  = 0b10;
 
     public function __construct(
-        protected ShipmentType $shipmentType,
-        protected PackageType $packageType,
-        protected int $action = self::CREATE_LABEL | self::PREANNOUNCE,
-        protected ?string $barcode = null,
-        protected ?string $productCode = null,
-        protected ?string $pickupLocationId = null,
+        protected ShipmentTypeInterface $shipmentType,
+        protected PackageType           $packageType,
+        protected int                   $action = self::ACT_CREATE_LABEL | self::ACT_PREANNOUNCE,
+        protected ?string               $barcode = null,
+        protected ?string               $reference = null,
     ) {}
 
-    public function getShipmentType(): ShipmentType
+    public function getShipmentType(): ShipmentTypeInterface
     {
         return $this->shipmentType;
     }
 
-    public function setShipmentType(ShipmentType $shipmentType): void
+    public function setShipmentType(ShipmentTypeInterface $shipmentType): void
     {
         $this->shipmentType = $shipmentType;
     }
@@ -54,12 +53,12 @@ class ShipmentDTO extends Struct
 
     public function isCreateLabel(): bool
     {
-        return (bool) ($this->action & self::CREATE_LABEL);
+        return (bool)($this->action & self::ACT_CREATE_LABEL);
     }
 
     public function isPreAnnounce(): bool
     {
-        return (bool) ($this->action & self::PREANNOUNCE);
+        return (bool)($this->action & self::ACT_PREANNOUNCE);
     }
 
     public function getBarcode(): ?string
@@ -72,23 +71,13 @@ class ShipmentDTO extends Struct
         $this->barcode = $barcode;
     }
 
-    public function getProductCode(): ?string
+    public function getReference(): ?string
     {
-        return $this->productCode;
+        return $this->reference;
     }
 
-    public function setProductCode(?string $productCode): void
+    public function setReference(?string $reference): void
     {
-        $this->productCode = $productCode;
-    }
-
-    public function getPickupLocationId(): ?string
-    {
-        return $this->pickupLocationId;
-    }
-
-    public function setPickupLocationId(?string $pickupLocationId): void
-    {
-        $this->pickupLocationId = $pickupLocationId;
+        $this->reference = $reference;
     }
 }

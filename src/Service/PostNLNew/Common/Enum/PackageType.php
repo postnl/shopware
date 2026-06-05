@@ -6,6 +6,6 @@ namespace PostNL\Shopware6\Service\PostNLNew\Common\Enum;
 
 enum PackageType
 {
-    case PACKAGE;
-    case LETTER;
+    case Package;
+    case Letter;
 }
