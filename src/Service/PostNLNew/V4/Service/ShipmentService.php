@@ -129,7 +129,8 @@ class ShipmentService
                             'NL' => Language::NL,
                             'FR' => Language::FR,
                             default => Language::EN,
-                        }
+                        },
+                        mobileNumber: $contactDTO->getPhone(),
                     ),
                     receiverType: empty($recipientAddressDTO->getCompanyName()) ? ReceiverType::Consumer : ReceiverType::Business
                 )
