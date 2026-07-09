@@ -21,11 +21,11 @@ use Postnl\Sdk\RequestData\V4\Contact;
 use Postnl\Sdk\RequestData\V4\CustomerReferences;
 use Postnl\Sdk\RequestData\V4\Dimensions;
 use Postnl\Sdk\RequestData\V4\LabelSettings;
+use Postnl\Sdk\RequestData\V4\RequestShippingItem;
 use Postnl\Sdk\RequestData\V4\Services;
 use Postnl\Sdk\RequestData\V4\ShipmentDelivery\DeliveryLocation;
 use Postnl\Sdk\RequestData\V4\ShipmentDelivery\ShipmentDeliveryRequest;
 use Postnl\Sdk\RequestData\V4\ShipmentParty;
-use Postnl\Sdk\ResponseData\V4\ShippingItem;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\AddressDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ContactDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\LabelSettingsDTO;
@@ -125,12 +125,12 @@ class ShipmentService
                         email: $contactDTO->getEmail(),
                         firstName: $contactDTO->getFirstName(),
                         lastName: $contactDTO->getLastName(),
-                        language: match ($contactDTO->getLanguageCode()) {
+                        mobileNumber: $contactDTO->getPhone(),
+                        language: (match ($contactDTO->getLanguageCode()) {
                             'NL' => Language::NL,
                             'FR' => Language::FR,
                             default => Language::EN,
-                        },
-                        mobileNumber: $contactDTO->getPhone(),
+                        })->value,
                     ),
                     receiverType: empty($recipientAddressDTO->getCompanyName()) ? ReceiverType::Consumer : ReceiverType::Business
                 )
@@ -147,17 +147,17 @@ class ShipmentService
     {
         foreach ($shipmentItemDTOs as $item) {
             $request->addItem(
-                new ShippingItem(
+                new RequestShippingItem(
                     barcode: $shipmentDTO->getBarCode(),
+                    dimensions: new Dimensions(
+                        weight: $item->getWeightInGrams()
+                    ),
                     customerReferences: match (is_string($shipmentDTO->getReference())) {
                         true => new CustomerReferences(
                             shipmentReference: $shipmentDTO->getReference()
                         ),
                         default => null,
                     },
-                    dimensions: new Dimensions(
-                        weightGr: $item->getWeightInGrams()
-                    ),
                 )
             );
         }
