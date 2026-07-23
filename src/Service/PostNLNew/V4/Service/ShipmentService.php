@@ -6,6 +6,7 @@ namespace PostNL\Shopware6\Service\PostNLNew\V4\Service;
 
 use Postnl\Sdk\Client\Client;
 use Postnl\Sdk\Enums\Payload\AssociatedDocumentType;
+use Postnl\Sdk\Enums\Payload\Bundle;
 use Postnl\Sdk\Enums\Payload\Country;
 use Postnl\Sdk\Enums\Payload\Currency;
 use Postnl\Sdk\Enums\Payload\DeliveryConfirmation;
@@ -43,6 +44,7 @@ use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentType\PickupShipmentTyp
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\AgeCheck;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\ConfirmationType;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\DeliveryWindow;
+use PostNL\Shopware6\Service\PostNLNew\Common\Enum\InternationalTrackingType;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelOrientation;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelResolution;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelType;
@@ -76,7 +78,7 @@ class ShipmentService
         $this->hydrateLabelSettings($request, $labelSettingsDTO);
         $this->hydrateServices($request, $shipmentOptionsDTO);
         $this->hydratePickupPoint($request, $shipmentDTO);
-        $this->hydrateInternationalShipment($request, $internationalShipmentDTO,$shipmentItemDTOs);
+        $this->hydrateInternationalShipment($request, $internationalShipmentDTO, $shipmentItemDTOs);
 
         try {
             $response = match (true) {
@@ -236,7 +238,7 @@ class ShipmentService
                 registered: $shipmentOptionsDTO->getRegistered(),
                 deliveryWindow: new \Postnl\Sdk\RequestData\V4\DeliveryWindow(
                     service: match ($shipmentOptionsDTO->getDeliveryWindow()) {
-                        default => DeliveryWindowService::Daytime,
+                        default => null,
                         DeliveryWindow::Evening => DeliveryWindowService::Evening,
                     },
                     guaranteedBefore: match ($shipmentOptionsDTO->getDeliveryWindow()) {
@@ -284,7 +286,7 @@ class ShipmentService
      * @param ShipmentItemDTO[] $shipmentItemDTOs
      * @return void
      */
-    private function hydrateInternationalShipment(ShipmentDeliveryRequest $request, ?InternationalShipmentDTO $shipmentData,array $shipmentItemDTOs): void
+    private function hydrateInternationalShipment(ShipmentDeliveryRequest $request, ?InternationalShipmentDTO $shipmentData, array $shipmentItemDTOs): void
     {
         if (!$shipmentData) {
             return;
@@ -295,7 +297,7 @@ class ShipmentService
             $content[] = new Content(
                 description: $shipmentItemDTO->getLabel(),
                 quantity: $shipmentItemDTO->getQuantity(),
-                weight: $shipmentItemDTO->getWeightInGrams(),
+                weight: $shipmentItemDTO->getWeightInGrams()*$shipmentItemDTO->getQuantity(),
                 value: $shipmentItemDTO->getValue(),
                 countryOfOrigin: Country::fromValue($shipmentItemDTO->getCountryOfOrigin()),
                 hsTariffNumber: $shipmentItemDTO->getHsCode()
@@ -312,7 +314,12 @@ class ShipmentService
                         type: AssociatedDocumentType::Invoice,
                         number: $shipmentData->getDocumentNumber()
                     )
-                )
+                ),
+                bundle: match ($shipmentData->getTrackingType()) {
+                    InternationalTrackingType::Insured => Bundle::Insured,
+                    InternationalTrackingType::InsuredPlus => Bundle::InsuredPlus,
+                    default => Bundle::TrackTrace
+                }
             )
         );
     }
