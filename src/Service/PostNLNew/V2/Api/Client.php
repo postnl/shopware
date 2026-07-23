@@ -8,6 +8,7 @@ use Firstred\PostNL\PostNL;
 use PostNL\Shopware6\Service\PostNLNew\Common\Api\ClientInterface;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\AddressDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ContactDTO;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\InternationalShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\LabelSettingsDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentItemDTO;
@@ -33,6 +34,7 @@ class Client implements ClientInterface
         ShipmentOptionsDTO $shipmentOptionsDTO,
         array              $shipmentItemDTOs,
         LabelSettingsDTO   $labelSettingsDTO = new LabelSettingsDTO(),
+        ?InternationalShipmentDTO $internationalShipmentDTO = null
     ): void
     {
         if (!$this->shipmentService instanceof ShipmentService) {
@@ -46,7 +48,8 @@ class Client implements ClientInterface
             $contactDTO,
             $shipmentOptionsDTO,
             $shipmentItemDTOs,
-            $labelSettingsDTO
+            $labelSettingsDTO,
+            $internationalShipmentDTO
         );
     }
 }

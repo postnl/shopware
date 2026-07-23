@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace PostNL\Shopware6\Service\PostNLNew\V4\Service;
 
 use Postnl\Sdk\Client\Client;
+use Postnl\Sdk\Enums\Payload\AssociatedDocumentType;
 use Postnl\Sdk\Enums\Payload\Country;
+use Postnl\Sdk\Enums\Payload\Currency;
 use Postnl\Sdk\Enums\Payload\DeliveryConfirmation;
 use Postnl\Sdk\Enums\Payload\DeliveryWindowGuaranteed;
 use Postnl\Sdk\Enums\Payload\DeliveryWindowService;
@@ -20,6 +22,10 @@ use Postnl\Sdk\RequestData\V4\Address;
 use Postnl\Sdk\RequestData\V4\Contact;
 use Postnl\Sdk\RequestData\V4\CustomerReferences;
 use Postnl\Sdk\RequestData\V4\Dimensions;
+use Postnl\Sdk\RequestData\V4\InternationalShipment\AssociatedDocument;
+use Postnl\Sdk\RequestData\V4\InternationalShipment\Content;
+use Postnl\Sdk\RequestData\V4\InternationalShipment\Customs;
+use Postnl\Sdk\RequestData\V4\InternationalShipment\InternationalShipmentData;
 use Postnl\Sdk\RequestData\V4\LabelSettings;
 use Postnl\Sdk\RequestData\V4\RequestShippingItem;
 use Postnl\Sdk\RequestData\V4\Services;
@@ -28,6 +34,7 @@ use Postnl\Sdk\RequestData\V4\ShipmentDelivery\ShipmentDeliveryRequest;
 use Postnl\Sdk\RequestData\V4\ShipmentParty;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\AddressDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ContactDTO;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\InternationalShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\LabelSettingsDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentItemDTO;
@@ -40,24 +47,28 @@ use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelOrientation;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelResolution;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelType;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\PackageType;
+use PostNL\Shopware6\Service\PostNLNew\V4\Enum\TransactionCode;
 
 class ShipmentService
 {
     public function __construct(
         protected Client $client
-    ) {}
+    )
+    {
+    }
 
     /**
      * @param ShipmentItemDTO[] $shipmentItemDTOs
      */
     public function createShipment(
-        ShipmentDTO        $shipmentDTO,
-        AddressDTO         $senderAddressDTO,
-        AddressDTO         $recipientAddressDTO,
-        ContactDTO         $contactDTO,
-        ShipmentOptionsDTO $shipmentOptionsDTO,
-        array              $shipmentItemDTOs,
-        LabelSettingsDTO   $labelSettingsDTO = new LabelSettingsDTO(),
+        ShipmentDTO               $shipmentDTO,
+        AddressDTO                $senderAddressDTO,
+        AddressDTO                $recipientAddressDTO,
+        ContactDTO                $contactDTO,
+        ShipmentOptionsDTO        $shipmentOptionsDTO,
+        array                     $shipmentItemDTOs,
+        LabelSettingsDTO          $labelSettingsDTO = new LabelSettingsDTO(),
+        ?InternationalShipmentDTO $internationalShipmentDTO = null
     ): void
     {
         $request = $this->buildShipment($shipmentDTO, $senderAddressDTO, $recipientAddressDTO, $contactDTO);
@@ -65,6 +76,7 @@ class ShipmentService
         $this->hydrateLabelSettings($request, $labelSettingsDTO);
         $this->hydrateServices($request, $shipmentOptionsDTO);
         $this->hydratePickupPoint($request, $shipmentDTO);
+        $this->hydrateInternationalShipment($request, $internationalShipmentDTO,$shipmentItemDTOs);
 
         try {
             $response = match (true) {
@@ -77,8 +89,7 @@ class ShipmentService
             foreach ($response->items() as $responseItem) {
                 dd($responseItem->barcode, $responseItem->labels->first());
             }
-        }
-        catch (\Throwable $e) {
+        } catch (\Throwable $e) {
             dd($e);
         }
     }
@@ -263,6 +274,45 @@ class ShipmentService
         $request->deliveryLocation(
             deliveryLocation: new DeliveryLocation(
                 pickupLocationId: $shipmentType->getLocationId()
+            )
+        );
+    }
+
+    /**
+     * @param ShipmentDeliveryRequest $request
+     * @param InternationalShipmentDTO|null $shipmentData
+     * @param ShipmentItemDTO[] $shipmentItemDTOs
+     * @return void
+     */
+    private function hydrateInternationalShipment(ShipmentDeliveryRequest $request, ?InternationalShipmentDTO $shipmentData,array $shipmentItemDTOs): void
+    {
+        if (!$shipmentData) {
+            return;
+        }
+
+        $content = [];
+        foreach ($shipmentItemDTOs as $shipmentItemDTO) {
+            $content[] = new Content(
+                description: $shipmentItemDTO->getLabel(),
+                quantity: $shipmentItemDTO->getQuantity(),
+                weight: $shipmentItemDTO->getWeightInGrams(),
+                value: $shipmentItemDTO->getValue(),
+                countryOfOrigin: Country::fromValue($shipmentItemDTO->getCountryOfOrigin()),
+                hsTariffNumber: $shipmentItemDTO->getHsCode()
+            );
+        }
+
+        $request->internationalShipment(
+            new InternationalShipmentData(
+                customs: new Customs(
+                    content: $content,
+                    transactionCode: (string)TransactionCode::SALE_OF_GOODS->value,
+                    currency: Currency::fromValue($shipmentData->getCurrency()),
+                    associatedDocument: new AssociatedDocument(
+                        type: AssociatedDocumentType::Invoice,
+                        number: $shipmentData->getDocumentNumber()
+                    )
+                )
             )
         );
     }
