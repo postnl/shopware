@@ -126,11 +126,11 @@ class ShipmentService
                         firstName: $contactDTO->getFirstName(),
                         lastName: $contactDTO->getLastName(),
                         mobileNumber: $contactDTO->getPhone(),
-                        language: (match ($contactDTO->getLanguageCode()) {
-                            'NL' => Language::NL,
-                            'FR' => Language::FR,
-                            default => Language::EN,
-                        })->value,
+//                        language: (match ($contactDTO->getLanguageCode()) {
+//                            'NL' => Language::NL,
+//                            'FR' => Language::FR,
+//                            default => Language::EN,
+//                        })->value,
                     ),
                     receiverType: empty($recipientAddressDTO->getCompanyName()) ? ReceiverType::Consumer : ReceiverType::Business
                 )

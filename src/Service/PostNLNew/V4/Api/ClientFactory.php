@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace PostNL\Shopware6\Service\PostNLNew\V4\Api;
 
-use Postnl\Sdk\Auth\Method\ApiKeyAuth;
 use Postnl\Sdk\Client\Postnl;
 use Postnl\Sdk\Enums\LoggerLevel;
 use PostNL\Shopware6\Service\PostNL\VersionProvider;
@@ -31,7 +30,7 @@ class ClientFactory implements ClientFactoryInterface
     {
         $factory = Postnl
             ::factory()
-            ->withAuth(new ApiKeyAuth($apiKey))
+            ->withApiKey($apiKey)
             ->withSandbox($sandbox)
             ->withMinLogLevel($debug ? LoggerLevel::Debug : LoggerLevel::Info)
             ->withHttpHeader('X-PostNL-Client-Versions', $this->versionProvider->getAllAsString(Context::createDefaultContext()))
