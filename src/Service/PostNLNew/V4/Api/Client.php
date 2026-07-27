@@ -8,6 +8,7 @@ use Postnl\Sdk\Client\Client as PostnlClient;
 use PostNL\Shopware6\Service\PostNLNew\Common\Api\ClientInterface;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\AddressDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ContactDTO;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\HandoverDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\InternationalShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\LabelSettingsDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentDTO;
@@ -51,5 +52,15 @@ class Client implements ClientInterface
             $labelSettingsDTO,
             $internationalShipmentDTO
         );
+    }
+
+    public function getHandoverDate(string $cutoffTime, array $dropOffDays, array $deliveryOptions, int $shippingDuration, CustomerAddressEntity $addressEntity): HandoverDTO
+    {
+        // TODO: Implement getHandoverDate() method.
+    }
+
+    public function getTimeFrames(HandoverDTO $handoverDTO): array
+    {
+        // TODO: Implement getTimeFrames() method.
     }
 }
