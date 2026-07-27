@@ -92,7 +92,7 @@ class ShipmentService
                 dd($responseItem->barcode, $responseItem->labels->first());
             }
         } catch (\Throwable $e) {
-            dd($e);
+            dd(error:$e,request:$request);
         }
     }
 
