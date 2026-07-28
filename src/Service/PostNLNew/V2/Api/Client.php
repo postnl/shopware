@@ -17,6 +17,7 @@ use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentItemDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentOptionsDTO;
 use PostNL\Shopware6\Service\PostNLNew\V2\Service\ShipmentService;
 use PostNL\Shopware6\Service\PostNLNew\V2\Service\TimeFrameService;
+use Psr\Cache\InvalidArgumentException;
 use Shopware\Core\Checkout\Customer\Aggregate\CustomerAddress\CustomerAddressEntity;
 
 
@@ -64,6 +65,7 @@ class Client implements ClientInterface
     /**
      * @inheritDoc
      * @throws Exception
+     * @throws InvalidArgumentException
      */
     public function getHandoverDate(
         string $cutoffTime,

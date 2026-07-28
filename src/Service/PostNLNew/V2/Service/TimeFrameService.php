@@ -81,6 +81,8 @@ class TimeFrameService
             throw new Exception('Invalid postal code');
         }
 
+        $shippingDate = (new \DateTime("now", new \DateTimeZone('Europe/Amsterdam')));
+
         $deliveryDateRequestObject = new GetDeliveryDate(
             $sundaySorting,
             $city,
@@ -91,7 +93,7 @@ class TimeFrameService
             $deliveryOptions,
             $originCountryCode,
             $postalCode,
-            new \DateTime("now", new \DateTimeZone('Europe/Amsterdam'))->format('d-m-Y H:i:s'),
+            $shippingDate,
             (string)$shippingDuration,
             null,
             null
@@ -106,5 +108,7 @@ class TimeFrameService
         }
 
         dd($getDeliveryDateResponse);
+        //Add a day
+        return new HandoverDTO($deliveryDateStart->modify('+1 day'),$deliveryDateStart);
     }
 }
