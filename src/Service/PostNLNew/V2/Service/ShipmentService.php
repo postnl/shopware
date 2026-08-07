@@ -62,9 +62,15 @@ class ShipmentService
         $shipment = $this->buildShipment($shipmentDTO, $senderAddressDTO, $recipientAddressDTO, $contactDTO, $shipmentOptionsDTO);
         $this->hydrateItems($shipment, $shipmentItemDTOs);
         $this->hydrateOptions($shipment, $shipmentOptionsDTO);
-        $this->hydrateInsurance($shipment, $shipmentOptionsDTO);
         $this->hydratePickupPoint($shipment, $shipmentDTO);
-        $this->hydrateInternationalShipment($shipment, $internationalShipmentDTO,$shipmentItemDTOs);
+
+        // Insurance is only available for domestic shipments
+        if($internationalShipmentDTO !== null) {
+            $this->hydrateInternationalShipment($shipment, $internationalShipmentDTO, $shipmentItemDTOs);
+        }
+        else {
+            $this->hydrateInsurance($shipment, $shipmentOptionsDTO);
+        }
 
         $printerType = $this->getPrinterType($labelSettingsDTO);
 
@@ -245,12 +251,12 @@ class ShipmentService
      * @param ShipmentItemDTO[] $shipmentItemDTOs
      * @return void
      */
-    private function hydrateInternationalShipment(Shipment $shipment, ?InternationalShipmentDTO $internationalShipmentDTO, array $shipmentItemDTOs): void
+    private function hydrateInternationalShipment(
+        Shipment $shipment,
+        ?InternationalShipmentDTO $internationalShipmentDTO,
+        array $shipmentItemDTOs
+    ): void
     {
-        if (is_null($internationalShipmentDTO)) {
-            return;
-        }
-
         $customs = new Customs();
         $customs->setCurrency($internationalShipmentDTO->getCurrency());
         $customs->setHandleAsNonDeliverable("false");
