@@ -57,7 +57,7 @@ class ClientFactory implements ClientFactoryInterface
             $postNL = new PostNL($customer, $apiKey, $sandbox);
             $postNL->setRequestFactory($requestFactory);
 
-            return new Client($postNL);
+            return new Client($postNL,$this->logger);
         } catch (InvalidArgumentException $e) {
             $this->logger->critical($e->getMessage(), [
                 'apiKey' => StringHelper::obfuscate($apiKey),

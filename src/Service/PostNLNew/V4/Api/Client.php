@@ -15,6 +15,7 @@ use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentItemDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentOptionsDTO;
 use PostNL\Shopware6\Service\PostNLNew\V4\Service\ShipmentService;
+use Psr\Log\LoggerInterface;
 use Shopware\Core\Checkout\Customer\Aggregate\CustomerAddress\CustomerAddressEntity;
 
 class Client implements ClientInterface
@@ -23,6 +24,7 @@ class Client implements ClientInterface
 
     public function __construct(
         protected PostnlClient $client,
+        protected LoggerInterface $logger
     ) {}
 
     /**

@@ -6,15 +6,19 @@ namespace PostNL\Shopware6\Service\PostNLNew\V2\Service;
 use Exception;
 use Firstred\PostNL\Entity\CutOffTime;
 use Firstred\PostNL\Entity\Request\GetDeliveryDate;
+use Firstred\PostNL\Entity\Request\GetSentDate;
+use Firstred\PostNL\Entity\Request\GetSentDateRequest;
 use Firstred\PostNL\Exception\InvalidArgumentException;
 use Firstred\PostNL\PostNL;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\HandoverDTO;
+use Psr\Log\LoggerInterface;
 use Shopware\Core\Checkout\Customer\Aggregate\CustomerAddress\CustomerAddressEntity;
 
 class TimeFrameService
 {
     public function __construct(
-        protected PostNL $client
+        protected PostNL          $client,
+        protected LoggerInterface $logger
     )
     {
     }
@@ -35,13 +39,13 @@ class TimeFrameService
      * @throws \Psr\Cache\InvalidArgumentException
      */
     public function getHandoverDate(
-        string $cutoffTime,
-        array $dropOffDays,
+        string                $cutoffTime,
+        array                 $dropOffDays,
         CustomerAddressEntity $addressEntity,
-        array $deliveryOptions,
-        int $shippingDuration,
-        bool $sundaySorting = false,
-        string $originCountryCode = 'NL'
+        array                 $deliveryOptions,
+        int                   $shippingDuration,
+        bool                  $sundaySorting = false,
+        string                $originCountryCode = 'NL',
     ): HandoverDTO
     {
         //Calculate cutoffTimes
@@ -95,11 +99,12 @@ class TimeFrameService
             $postalCode,
             $shippingDate,
             (string)$shippingDuration,
-            null,
+            $addressEntity->getStreet(),
             null
         );
 
-        $getDeliveryDateResponse = $this->client->getDeliveryDate($deliveryDateRequestObject);
+        $deliveryDateWrapper = new GetDeliveryDate(GetDeliveryDate: $deliveryDateRequestObject);
+        $getDeliveryDateResponse = $this->client->getDeliveryDate($deliveryDateWrapper);
 
         $deliveryDateStart = $getDeliveryDateResponse->getDeliveryDate();
 
@@ -107,8 +112,65 @@ class TimeFrameService
             throw new Exception('Could not find a start date');
         }
 
-        dd($getDeliveryDateResponse);
+        $sentDate = $this->getSentDate(
+            $city,
+            $countryCode,
+            null,
+            null,
+            $deliveryOptions,
+            $postalCode,
+            $deliveryDateStart,
+            $addressEntity->getStreet(),
+            (string)$shippingDuration
+        );
+
         //Add a day
-        return new HandoverDTO($deliveryDateStart->modify('+1 day'),$deliveryDateStart);
+        return new HandoverDTO($sentDate, $deliveryDateStart);
     }
+
+    /**
+     * @throws \Throwable
+     * @throws InvalidArgumentException
+     */
+    private function getSentDate(
+        ?string            $city,
+        ?string            $countryCode,
+        ?string            $houseNumber,
+        ?string            $houseNumberExt,
+        ?array             $deliveryOptions,
+        ?string            $postalCode,
+        \DateTimeInterface $deliveryDate,
+        ?string            $street,
+        ?string            $shippingDuration
+    ): ?\DateTimeInterface
+    {
+        try {
+            $getSentDate = new GetSentDate(
+                null,
+                $city,
+                $countryCode,
+                $houseNumber,
+                $houseNumberExt,
+                $deliveryOptions,
+                $postalCode,
+                $deliveryDate,
+                $street,
+                $shippingDuration,
+            );
+        } catch (InvalidArgumentException $e) {
+            $this->logger->error($e->getMessage(), ['exception' => $e]);
+            throw $e;
+        }
+
+
+        //Get data
+        try {
+            $sentDateResponse = $this->client->getSentDate(new GetSentDateRequest($getSentDate));
+            return $sentDateResponse->getSentDate();
+        } catch (\Throwable $e) {
+            $this->logger->error($e->getMessage(), ['exception' => $e]);
+            throw $e;
+        }
+    }
+
 }
