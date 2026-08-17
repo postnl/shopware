@@ -16,7 +16,7 @@ use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentItemDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentOptionsDTO;
 use PostNL\Shopware6\Service\PostNLNew\V2\Service\ShipmentService;
-use PostNL\Shopware6\Service\PostNLNew\V2\Service\TimeFrameService;
+use PostNL\Shopware6\Service\PostNLNew\V2\Service\DateService;
 use Psr\Cache\InvalidArgumentException;
 use Psr\Log\LoggerInterface;
 use Shopware\Core\Checkout\Customer\Aggregate\CustomerAddress\CustomerAddressEntity;
@@ -25,7 +25,7 @@ use Shopware\Core\Checkout\Customer\Aggregate\CustomerAddress\CustomerAddressEnt
 class Client implements ClientInterface
 {
     protected ?ShipmentService $shipmentService = null;
-    protected ?TimeframeService $timeframeService = null;
+    protected ?DateService $timeframeService = null;
 
     public function __construct(
         protected PostNL $client,
@@ -79,8 +79,8 @@ class Client implements ClientInterface
         string $originCountryCode = 'NL'
     ): HandoverDTO
     {
-        if (!$this->timeframeService instanceof TimeframeService) {
-            $this->timeframeService = new TimeframeService($this->client,$this->logger);
+        if (!$this->timeframeService instanceof DateService) {
+            $this->timeframeService = new DateService($this->client,$this->logger);
         }
 
         return $this->timeframeService->getHandoverDate(

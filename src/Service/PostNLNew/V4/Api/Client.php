@@ -60,6 +60,9 @@ class Client implements ClientInterface
     public function getHandoverDate(string $cutoffTime, array $dropOffDays, array $deliveryOptions, int $shippingDuration, CustomerAddressEntity $addressEntity): HandoverDTO
     {
         // TODO: Implement getHandoverDate() method.
+        /*
+         *
+         */
     }
 
     public function getTimeFrames(HandoverDTO $handoverDTO): array

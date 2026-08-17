@@ -14,7 +14,7 @@ use PostNL\Shopware6\Service\PostNLNew\Common\DTO\HandoverDTO;
 use Psr\Log\LoggerInterface;
 use Shopware\Core\Checkout\Customer\Aggregate\CustomerAddress\CustomerAddressEntity;
 
-class TimeFrameService
+class DateService
 {
     public function __construct(
         protected PostNL          $client,
