@@ -15,6 +15,7 @@ class ShipmentItemDTO extends Struct
         protected int $weightInGrams = 0,
         protected ?string $hsCode = null,
         protected ?string $countryOfOrigin = null,
+        protected float $value = 0
     ) {}
 
     public function getLabel(): string
@@ -75,5 +76,15 @@ class ShipmentItemDTO extends Struct
     public function setCountryOfOrigin(?string $countryOfOrigin): void
     {
         $this->countryOfOrigin = $countryOfOrigin;
+    }
+
+    public function getValue(): float
+    {
+        return $this->value;
+    }
+
+    public function setValue(float $value): void
+    {
+        $this->value = $value;
     }
 }

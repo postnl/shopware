@@ -7,19 +7,26 @@ namespace PostNL\Shopware6\Service\PostNLNew\V2\Service;
 use Firstred\PostNL\Entity\Address;
 use Firstred\PostNL\Entity\Amount;
 use Firstred\PostNL\Entity\Contact;
+use Firstred\PostNL\Entity\Content;
+use Firstred\PostNL\Entity\Customs;
 use Firstred\PostNL\Entity\Dimension;
 use Firstred\PostNL\Entity\ProductOption;
 use Firstred\PostNL\Entity\Request\GetLocation;
 use Firstred\PostNL\Entity\Shipment;
 use Firstred\PostNL\PostNL;
+use Postnl\Sdk\Enums\Payload\Bundle;
+use Postnl\Sdk\Enums\Payload\Country;
+use Postnl\Sdk\Enums\Payload\ShipmentType;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\AddressDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ContactDTO;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\InternationalShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\LabelSettingsDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentItemDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentOptionsDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentType\PickupShipmentType;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\DeliveryWindow;
+use PostNL\Shopware6\Service\PostNLNew\Common\Enum\InternationalTrackingType;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelResolution;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelType;
 use PostNL\Shopware6\Service\PostNLNew\V2\Enum\PrinterType;
@@ -28,19 +35,22 @@ class ShipmentService
 {
     public function __construct(
         protected PostNL $client
-    ) {}
+    )
+    {
+    }
 
     /**
      * @param ShipmentItemDTO[] $shipmentItemDTOs
      */
     public function createShipment(
-        ShipmentDTO        $shipmentDTO,
-        AddressDTO         $senderAddressDTO,
-        AddressDTO         $recipientAddressDTO,
-        ContactDTO         $contactDTO,
-        ShipmentOptionsDTO $shipmentOptionsDTO,
-        array              $shipmentItemDTOs,
-        LabelSettingsDTO   $labelSettingsDTO = new LabelSettingsDTO(),
+        ShipmentDTO               $shipmentDTO,
+        AddressDTO                $senderAddressDTO,
+        AddressDTO                $recipientAddressDTO,
+        ContactDTO                $contactDTO,
+        ShipmentOptionsDTO        $shipmentOptionsDTO,
+        array                     $shipmentItemDTOs,
+        LabelSettingsDTO          $labelSettingsDTO = new LabelSettingsDTO(),
+        ?InternationalShipmentDTO $internationalShipmentDTO = null
     ): void
     {
         if (!$shipmentDTO->isCreateLabel()) {
@@ -54,6 +64,7 @@ class ShipmentService
         $this->hydrateOptions($shipment, $shipmentOptionsDTO);
         $this->hydrateInsurance($shipment, $shipmentOptionsDTO);
         $this->hydratePickupPoint($shipment, $shipmentDTO);
+        $this->hydrateInternationalShipment($shipment, $internationalShipmentDTO,$shipmentItemDTOs);
 
         $printerType = $this->getPrinterType($labelSettingsDTO);
 
@@ -63,8 +74,7 @@ class ShipmentService
             foreach ($response->getResponseShipments() as $responseItem) {
                 dd($responseItem->getBarcode(), $responseItem->getLabels()[0]);
             }
-        }
-        catch (\Throwable $e) {
+        } catch (\Throwable $e) {
             dd($e);
         }
     }
@@ -227,5 +237,57 @@ class ShipmentService
         };
 
         return sprintf('%s %s', $prefix->value, $resolution);
+    }
+
+    /**
+     * @param Shipment $shipment
+     * @param InternationalShipmentDTO|null $internationalShipmentDTO
+     * @param ShipmentItemDTO[] $shipmentItemDTOs
+     * @return void
+     */
+    private function hydrateInternationalShipment(Shipment $shipment, ?InternationalShipmentDTO $internationalShipmentDTO, array $shipmentItemDTOs): void
+    {
+        if (is_null($internationalShipmentDTO)) {
+            return;
+        }
+
+        $customs = new Customs();
+        $customs->setCurrency($internationalShipmentDTO->getCurrency());
+        $customs->setHandleAsNonDeliverable("false");
+        $customs->setInvoice("true");
+        $customs->setInvoiceNr($internationalShipmentDTO->getDocumentNumber());
+        $customs->setShipmentType('Commercial Goods');
+
+        //International Product options
+        $shipment->setProductOptions(
+            [
+                ...$shipment->getProductOptions() ?? [],
+                ...match ($internationalShipmentDTO->getTrackingType()) {
+                    InternationalTrackingType::Insured => [new ProductOption('004', '015')],
+                    InternationalTrackingType::InsuredPlus => [new ProductOption('004', '016')],
+                    default => [new ProductOption('005', '026')]
+                }
+            ]
+        );
+
+        //No more than 5 shipmentItems
+        $reducedShipmentItemDTOs = array_slice($shipmentItemDTOs, 0, 5);
+
+        //Line items
+        $contents = [];
+        foreach ($reducedShipmentItemDTOs as $shipmentItemDTO) {
+            $content = new Content();
+            $content->setDescription($shipmentItemDTO->getLabel());
+            $content->setQuantity((string)$shipmentItemDTO->getQuantity());
+            $content->setWeight((string)($shipmentItemDTO->getWeightInGrams()*$shipmentItemDTO->getQuantity()));
+            $content->setValue((string)$shipmentItemDTO->getValue());
+            $content->setHSTariffNr($shipmentItemDTO->getHsCode());
+            $content->setCountryOfOrigin($shipmentItemDTO->getCountryOfOrigin());
+
+            $contents[] = $content;
+        }
+        $customs->setContent($contents);
+
+        $shipment->setCustoms($customs);
     }
 }
