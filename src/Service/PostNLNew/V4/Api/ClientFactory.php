@@ -42,7 +42,7 @@ class ClientFactory implements ClientFactoryInterface
             $factory->withCustomerCredentials($customerData->getCustomerNumber(), $customerData->getCustomerCode());
         }
 
-        return new Client($factory->make());
+        return new Client($factory->make(),$this->logger);
     }
 
     public function createClientForSalesChannel(string $salesChannelId, Context $context): Client

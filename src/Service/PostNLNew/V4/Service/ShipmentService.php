@@ -15,7 +15,6 @@ use Postnl\Sdk\Enums\Payload\DeliveryWindowService;
 use Postnl\Sdk\Enums\Payload\LabelOutputType;
 use Postnl\Sdk\Enums\Payload\LabelPageOrientation;
 use Postnl\Sdk\Enums\Payload\LabelResolution as PostnlLabelResolution;
-use Postnl\Sdk\Enums\Payload\Language;
 use Postnl\Sdk\Enums\Payload\MinimalAgeCheck;
 use Postnl\Sdk\Enums\Payload\ReceiverType;
 use Postnl\Sdk\Enums\Payload\ShipmentType as PostnlShipmentType;
@@ -76,9 +75,15 @@ class ShipmentService
         $request = $this->buildShipment($shipmentDTO, $senderAddressDTO, $recipientAddressDTO, $contactDTO);
         $this->hydrateItems($request, $shipmentDTO, $shipmentItemDTOs);
         $this->hydrateLabelSettings($request, $labelSettingsDTO);
-        $this->hydrateServices($request, $shipmentOptionsDTO);
         $this->hydratePickupPoint($request, $shipmentDTO);
-        $this->hydrateInternationalShipment($request, $internationalShipmentDTO, $shipmentItemDTOs);
+
+        // Services are only available for domestic shipments
+        if($internationalShipmentDTO !== null) {
+            $this->hydrateInternationalShipment($request, $internationalShipmentDTO, $shipmentItemDTOs);
+        }
+        else {
+            $this->hydrateServices($request, $shipmentOptionsDTO);
+        }
 
         try {
             $response = match (true) {
@@ -313,7 +318,7 @@ class ShipmentService
                     associatedDocument: new AssociatedDocument(
                         type: AssociatedDocumentType::Invoice,
                         number: $shipmentData->getDocumentNumber()
-                    )
+                    ),
                 ),
                 bundle: match ($shipmentData->getTrackingType()) {
                     InternationalTrackingType::Insured => Bundle::Insured,
