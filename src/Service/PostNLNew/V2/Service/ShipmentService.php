@@ -21,10 +21,12 @@ use PostNL\Shopware6\Service\PostNLNew\Common\DTO\AddressDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ContactDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\InternationalShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\LabelSettingsDTO;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ReturnOption\LabelInTheBox;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ReturnOptionsDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentItemDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentOptionsDTO;
-use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentType\PickupShipmentType;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentType\PickupPoint;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\DeliveryWindow;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\InternationalTrackingType;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelResolution;
@@ -50,7 +52,8 @@ class ShipmentService
         ShipmentOptionsDTO        $shipmentOptionsDTO,
         array                     $shipmentItemDTOs,
         LabelSettingsDTO          $labelSettingsDTO = new LabelSettingsDTO(),
-        ?InternationalShipmentDTO $internationalShipmentDTO = null
+        ?InternationalShipmentDTO $internationalShipmentDTO = null,
+        ?ReturnOptionsDTO         $returnOptionsDTO = null,
     ): void
     {
         if (!$shipmentDTO->isCreateLabel()) {
@@ -63,6 +66,7 @@ class ShipmentService
         $this->hydrateItems($shipment, $shipmentItemDTOs);
         $this->hydrateOptions($shipment, $shipmentOptionsDTO);
         $this->hydratePickupPoint($shipment, $shipmentDTO);
+        $this->hydrateReturnOptions($shipment, $returnOptionsDTO);
 
         // Insurance is only available for domestic shipments
         if($internationalShipmentDTO !== null) {
@@ -202,7 +206,7 @@ class ShipmentService
     ): void
     {
         $shipmentType = $shipmentDTO->getShipmentType();
-        if (!$shipmentType instanceof PickupShipmentType) {
+        if (!$shipmentType instanceof PickupPoint) {
             return;
         }
 
@@ -246,12 +250,9 @@ class ShipmentService
     }
 
     /**
-     * @param Shipment $shipment
-     * @param InternationalShipmentDTO|null $internationalShipmentDTO
      * @param ShipmentItemDTO[] $shipmentItemDTOs
-     * @return void
      */
-    private function hydrateInternationalShipment(
+    protected function hydrateInternationalShipment(
         Shipment $shipment,
         ?InternationalShipmentDTO $internationalShipmentDTO,
         array $shipmentItemDTOs
@@ -295,5 +296,43 @@ class ShipmentService
         $customs->setContent($contents);
 
         $shipment->setCustoms($customs);
+    }
+
+    protected function hydrateReturnOptions(
+        Shipment $shipment,
+        ?ReturnOptionsDTO $returnOptionsDTO = null,
+    ): void
+    {
+        if($returnOptionsDTO === null) {
+            return;
+        }
+
+        $returnAddress = new Address();
+        $returnAddress->setAddressType('08');
+        $returnAddress->setCountrycode($returnOptionsDTO->getReturnAddress()->getCountryIso());
+        $returnAddress->setZipcode($returnOptionsDTO->getReturnAddress()->getPostalCode());
+        $returnAddress->setCity($returnOptionsDTO->getReturnAddress()->getCity());
+        $returnAddress->setStreet($returnOptionsDTO->getReturnAddress()->getStreet());
+        $returnAddress->setHouseNr($returnOptionsDTO->getReturnAddress()->getHouseNumber());
+        $returnAddress->setHouseNrExt($returnOptionsDTO->getReturnAddress()->getHouseNumberAddition());
+        $returnAddress->setCompanyName($returnOptionsDTO->getReturnAddress()->getCompanyName());
+
+        $shipment->setAddresses(
+            [
+                ...$shipment->getAddresses(),
+                $returnAddress
+            ]
+        );
+
+        $shipment->setProductOptions(
+            [
+                ...$shipment->getProductOptions() ?? [],
+                new ProductOption('191', '001'), // 35 day return period
+                ...match(true) {
+                    $returnOptionsDTO->getReturnOption() instanceof LabelInTheBox => [new ProductOption('152', '028')],
+                    default => [],
+                }
+            ]
+        );
     }
 }

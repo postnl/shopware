@@ -12,27 +12,25 @@ use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ContactDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\HandoverDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\InternationalShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\LabelSettingsDTO;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ReturnOptionsDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentItemDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentOptionsDTO;
-use PostNL\Shopware6\Service\PostNLNew\V2\Service\ShipmentService;
 use PostNL\Shopware6\Service\PostNLNew\V2\Service\DateService;
+use PostNL\Shopware6\Service\PostNLNew\V2\Service\ShipmentService;
 use Psr\Cache\InvalidArgumentException;
 use Psr\Log\LoggerInterface;
 use Shopware\Core\Checkout\Customer\Aggregate\CustomerAddress\CustomerAddressEntity;
 
-
 class Client implements ClientInterface
 {
-    protected ?ShipmentService $shipmentService = null;
-    protected ?DateService $timeframeService = null;
+    protected ?ShipmentService $shipmentService  = null;
+    protected ?DateService     $timeframeService = null;
 
     public function __construct(
-        protected PostNL $client,
+        protected PostNL          $client,
         protected LoggerInterface $logger
-    )
-    {
-    }
+    ) {}
 
     /**
      * @param ShipmentItemDTO[] $shipmentItemDTOs
@@ -45,7 +43,8 @@ class Client implements ClientInterface
         ShipmentOptionsDTO        $shipmentOptionsDTO,
         array                     $shipmentItemDTOs,
         LabelSettingsDTO          $labelSettingsDTO = new LabelSettingsDTO(),
-        ?InternationalShipmentDTO $internationalShipmentDTO = null
+        ?InternationalShipmentDTO $internationalShipmentDTO = null,
+        ?ReturnOptionsDTO         $returnOptionsDTO = null,
     ): void
     {
         if (!$this->shipmentService instanceof ShipmentService) {
@@ -60,7 +59,8 @@ class Client implements ClientInterface
             $shipmentOptionsDTO,
             $shipmentItemDTOs,
             $labelSettingsDTO,
-            $internationalShipmentDTO
+            $internationalShipmentDTO,
+            $returnOptionsDTO,
         );
     }
 
@@ -70,17 +70,17 @@ class Client implements ClientInterface
      * @throws InvalidArgumentException
      */
     public function getHandoverDate(
-        string $cutoffTime,
-        array $dropOffDays,
-        array $deliveryOptions,
-        int $shippingDuration,
+        string                $cutoffTime,
+        array                 $dropOffDays,
+        array                 $deliveryOptions,
+        int                   $shippingDuration,
         CustomerAddressEntity $addressEntity,
-        bool $sundaySorting = false,
-        string $originCountryCode = 'NL'
+        bool                  $sundaySorting = false,
+        string                $originCountryCode = 'NL'
     ): HandoverDTO
     {
         if (!$this->timeframeService instanceof DateService) {
-            $this->timeframeService = new DateService($this->client,$this->logger);
+            $this->timeframeService = new DateService($this->client, $this->logger);
         }
 
         return $this->timeframeService->getHandoverDate(

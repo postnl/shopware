@@ -6,7 +6,7 @@ namespace PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentType;
 
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentType\ShipmentTypeInterface;
 
-class StandardShipmentType implements ShipmentTypeInterface
+class StandardShipment implements ShipmentTypeInterface
 {
 
 }

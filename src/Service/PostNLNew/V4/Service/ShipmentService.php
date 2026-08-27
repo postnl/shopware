@@ -17,6 +17,7 @@ use Postnl\Sdk\Enums\Payload\LabelPageOrientation;
 use Postnl\Sdk\Enums\Payload\LabelResolution as PostnlLabelResolution;
 use Postnl\Sdk\Enums\Payload\MinimalAgeCheck;
 use Postnl\Sdk\Enums\Payload\ReceiverType;
+use Postnl\Sdk\Enums\Payload\ReturnPeriod;
 use Postnl\Sdk\Enums\Payload\ShipmentType as PostnlShipmentType;
 use Postnl\Sdk\RequestData\V4\Address;
 use Postnl\Sdk\RequestData\V4\Contact;
@@ -31,15 +32,19 @@ use Postnl\Sdk\RequestData\V4\RequestShippingItem;
 use Postnl\Sdk\RequestData\V4\Services;
 use Postnl\Sdk\RequestData\V4\ShipmentDelivery\DeliveryLocation;
 use Postnl\Sdk\RequestData\V4\ShipmentDelivery\ShipmentDeliveryRequest;
+use Postnl\Sdk\RequestData\V4\ShipmentDelivery\ShipmentReturnOptions;
 use Postnl\Sdk\RequestData\V4\ShipmentParty;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\AddressDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ContactDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\InternationalShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\LabelSettingsDTO;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ReturnOption\LabelInTheBox;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ReturnOption\ShipmentAndReturnLabel;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ReturnOptionsDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentItemDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentOptionsDTO;
-use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentType\PickupShipmentType;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentType\PickupPoint;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\AgeCheck;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\ConfirmationType;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\DeliveryWindow;
@@ -69,13 +74,15 @@ class ShipmentService
         ShipmentOptionsDTO        $shipmentOptionsDTO,
         array                     $shipmentItemDTOs,
         LabelSettingsDTO          $labelSettingsDTO = new LabelSettingsDTO(),
-        ?InternationalShipmentDTO $internationalShipmentDTO = null
+        ?InternationalShipmentDTO $internationalShipmentDTO = null,
+        ?ReturnOptionsDTO         $returnOptionsDTO = null,
     ): void
     {
         $request = $this->buildShipment($shipmentDTO, $senderAddressDTO, $recipientAddressDTO, $contactDTO);
         $this->hydrateItems($request, $shipmentDTO, $shipmentItemDTOs);
         $this->hydrateLabelSettings($request, $labelSettingsDTO);
         $this->hydratePickupPoint($request, $shipmentDTO);
+        $this->hydrateReturnOptions($request, $returnOptionsDTO);
 
         // Services are only available for domestic shipments
         if($internationalShipmentDTO !== null) {
@@ -274,7 +281,7 @@ class ShipmentService
     ): void
     {
         $shipmentType = $shipmentDTO->getShipmentType();
-        if (!$shipmentType instanceof PickupShipmentType) {
+        if (!$shipmentType instanceof PickupPoint) {
             return;
         }
 
@@ -286,12 +293,13 @@ class ShipmentService
     }
 
     /**
-     * @param ShipmentDeliveryRequest $request
-     * @param InternationalShipmentDTO|null $shipmentData
      * @param ShipmentItemDTO[] $shipmentItemDTOs
-     * @return void
      */
-    private function hydrateInternationalShipment(ShipmentDeliveryRequest $request, ?InternationalShipmentDTO $shipmentData, array $shipmentItemDTOs): void
+    protected function hydrateInternationalShipment(
+        ShipmentDeliveryRequest $request,
+        ?InternationalShipmentDTO $shipmentData,
+        array $shipmentItemDTOs
+    ): void
     {
         if (!$shipmentData) {
             return;
@@ -325,6 +333,34 @@ class ShipmentService
                     InternationalTrackingType::InsuredPlus => Bundle::InsuredPlus,
                     default => Bundle::TrackTrace
                 }
+            )
+        );
+    }
+
+    protected function hydrateReturnOptions(
+        ShipmentDeliveryRequest $request,
+        ?ReturnOptionsDTO $returnOptionsDTO = null,
+    ): void
+    {
+        if($returnOptionsDTO === null) {
+            return;
+        }
+
+        $request->returnOptions(
+            returnOptions: new ShipmentReturnOptions(
+                returnPeriod: ReturnPeriod::IN_35_DAYS,
+                returnAddress: new Address(
+                    countryIso: Country::fromValue($returnOptionsDTO->getReturnAddress()->getCountryIso()),
+                    postalCode: $returnOptionsDTO->getReturnAddress()->getPostalCode(),
+                    companyName: $returnOptionsDTO->getReturnAddress()->getCompanyName(),
+                    departmentName: $returnOptionsDTO->getReturnAddress()->getDepartmentName(),
+                    city: $returnOptionsDTO->getReturnAddress()->getCity(),
+                    addressLine: $returnOptionsDTO->getReturnAddress()->getFullAddress(),
+                ),
+                labelType: match(true) {
+                    $returnOptionsDTO->getReturnOption() instanceof LabelInTheBox => \Postnl\Sdk\Enums\Payload\LabelType::LabelInTheBox,
+                    default => null,
+                },
             )
         );
     }

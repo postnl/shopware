@@ -11,6 +11,7 @@ use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ContactDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\HandoverDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\InternationalShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\LabelSettingsDTO;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ReturnOptionsDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentItemDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentOptionsDTO;
@@ -38,7 +39,8 @@ class Client implements ClientInterface
         ShipmentOptionsDTO $shipmentOptionsDTO,
         array              $shipmentItemDTOs,
         LabelSettingsDTO   $labelSettingsDTO = new LabelSettingsDTO(),
-        ?InternationalShipmentDTO $internationalShipmentDTO = null
+        ?InternationalShipmentDTO $internationalShipmentDTO = null,
+        ?ReturnOptionsDTO $returnOptionsDTO = null
     ): void
     {
         if (!$this->shipmentService instanceof ShipmentService) {
@@ -53,7 +55,8 @@ class Client implements ClientInterface
             $shipmentOptionsDTO,
             $shipmentItemDTOs,
             $labelSettingsDTO,
-            $internationalShipmentDTO
+            $internationalShipmentDTO,
+            $returnOptionsDTO,
         );
     }
 
