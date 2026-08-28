@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "cead80566cbbe1fd1cfda64e1bfc4349",
+    "content-hash": "22d57478fbaf68c6a1ebc28b485e7b82",
     "packages": [
         {
             "name": "composer/ca-bundle",
@@ -565,11 +565,11 @@
         },
         {
             "name": "postnl/api-client-sdk",
-            "version": "v1.0.0",
+            "version": "v2.0.0",
             "dist": {
                 "type": "zip",
-                "url": "https://postnl.repo.packagist.com/memo/dists/postnl/api-client-sdk/1.0.0.0/54508a93d34294b84cb78a36c48a7b3dac50d409.zip",
-                "reference": "54508a93d34294b84cb78a36c48a7b3dac50d409",
+                "url": "https://postnl.repo.packagist.com/memo/dists/postnl/api-client-sdk/2.0.0.0/6c15abe379765bc1d8796bcedcfb6ef06e99fa39.zip",
+                "reference": "6c15abe379765bc1d8796bcedcfb6ef06e99fa39",
                 "mirrors": [
                     {
                         "url": "https://postnl.repo.packagist.com/memo/dists/%package%/%version%/r%reference%.%type%",
@@ -738,10 +738,10 @@
             ],
             "support": {
                 "email": "developer@postnl.nl",
-                "source": "https://github.com/Postnl-Production/api-client-sdk/tree/v1.0.0",
+                "source": "https://github.com/Postnl-Production/api-client-sdk/tree/v2.0.0",
                 "issues": "https://github.com/Postnl-Production/api-client-sdk/issues"
             },
-            "time": "2026-08-28T08:33:23+00:00"
+            "time": "2026-08-28T15:11:11+00:00"
         },
         {
             "name": "psr/cache",

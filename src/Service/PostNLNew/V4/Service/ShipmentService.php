@@ -153,11 +153,6 @@ class ShipmentService
                         firstName: $contactDTO->getFirstName(),
                         lastName: $contactDTO->getLastName(),
                         mobileNumber: $contactDTO->getPhone(),
-//                        language: (match ($contactDTO->getLanguageCode()) {
-//                            'NL' => Language::NL,
-//                            'FR' => Language::FR,
-//                            default => Language::EN,
-//                        })->value,
                     ),
                     receiverType: empty($recipientAddressDTO->getCompanyName()) ? ReceiverType::Consumer : ReceiverType::Business
                 )
@@ -326,7 +321,7 @@ class ShipmentService
                     transactionCode: match($shipmentData->getTransactionCode()) {
                         default => PostnlTransactionCode::SaleOfGoods,
                         TransactionCode::RETURNED_GOODS => PostnlTransactionCode::ReturnedGoods,
-//                        TransactionCode::GIFT => PostnlTransactionCode::, // Gift not (yet) supported by the API
+                        TransactionCode::GIFT => PostnlTransactionCode::Gift, // Gift not (yet) supported by the API
                         TransactionCode::COMMERCIAL_SAMPLE => PostnlTransactionCode::CommercialSample,
                         TransactionCode::DOCUMENTS => PostnlTransactionCode::Documents,
                     },
@@ -367,12 +362,7 @@ class ShipmentService
                     houseNumberAddition: $returnOptionsDTO->getReturnAddress()->getHouseNumberAddition(),
                     city: $returnOptionsDTO->getReturnAddress()->getCity(),
                     addressLine: $returnOptionsDTO->getReturnAddress()->getFullAddress(),
-
                 ),
-                labelType: match(true) {
-                    $returnOptionsDTO->getReturnOption() instanceof LabelInTheBox => PostnlLabelType::LabelInTheBox,
-                    default => null,
-                },
             )
         );
     }
