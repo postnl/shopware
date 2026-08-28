@@ -16,6 +16,7 @@ use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ReturnOptionsDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentItemDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentOptionsDTO;
+use PostNL\Shopware6\Service\PostNLNew\V2\DTO\ReturnOptionsDTO as V2ReturnOptionsDTO;
 use PostNL\Shopware6\Service\PostNLNew\V2\Service\DateService;
 use PostNL\Shopware6\Service\PostNLNew\V2\Service\ShipmentService;
 use Psr\Cache\InvalidArgumentException;
@@ -49,6 +50,15 @@ class Client implements ClientInterface
     {
         if (!$this->shipmentService instanceof ShipmentService) {
             $this->shipmentService = new ShipmentService($this->client);
+        }
+
+        if ($returnOptionsDTO instanceof ReturnOptionsDTO) {
+            // TODO if returnOptionsDTO is set, generate a return barcode.
+            $returnOptionsDTO = new V2ReturnOptionsDTO(
+                $returnOptionsDTO->getReturnAddress(),
+                $returnOptionsDTO->getReturnOption(),
+                "3SFSCH987285629"
+            );
         }
 
         $this->shipmentService->createShipment(

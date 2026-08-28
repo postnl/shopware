@@ -20,6 +20,7 @@ use Postnl\Sdk\Enums\Payload\MinimalAgeCheck;
 use Postnl\Sdk\Enums\Payload\ReceiverType;
 use Postnl\Sdk\Enums\Payload\ReturnPeriod;
 use Postnl\Sdk\Enums\Payload\ShipmentType as PostnlShipmentType;
+use Postnl\Sdk\Enums\Payload\TransactionCode as PostnlTransactionCode;
 use Postnl\Sdk\RequestData\V4\Address;
 use Postnl\Sdk\RequestData\V4\Contact;
 use Postnl\Sdk\RequestData\V4\CustomerReferences;
@@ -53,7 +54,7 @@ use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelOrientation;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelResolution;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelType;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\PackageType;
-use PostNL\Shopware6\Service\PostNLNew\V4\Enum\TransactionCode;
+use PostNL\Shopware6\Service\PostNLNew\Common\Enum\TransactionCode;
 
 class ShipmentService
 {
@@ -322,7 +323,13 @@ class ShipmentService
             new InternationalShipmentData(
                 customs: new Customs(
                     content: $content,
-                    transactionCode: TransactionCode::SALE_OF_GOODS,
+                    transactionCode: match($shipmentData->getTransactionCode()) {
+                        default => PostnlTransactionCode::SaleOfGoods,
+                        TransactionCode::RETURNED_GOODS => PostnlTransactionCode::ReturnedGoods,
+//                        TransactionCode::GIFT => PostnlTransactionCode::, // Gift not (yet) supported by the API
+                        TransactionCode::COMMERCIAL_SAMPLE => PostnlTransactionCode::CommercialSample,
+                        TransactionCode::DOCUMENTS => PostnlTransactionCode::Documents,
+                    },
                     currency: Currency::fromValue($shipmentData->getCurrency()),
                     associatedDocument: new AssociatedDocument(
                         type: AssociatedDocumentType::Invoice,
@@ -352,11 +359,15 @@ class ShipmentService
                 returnPeriod: ReturnPeriod::IN_35_DAYS,
                 returnAddress: new Address(
                     countryIso: Country::fromValue($returnOptionsDTO->getReturnAddress()->getCountryIso()),
+                    houseNumber: $returnOptionsDTO->getReturnAddress()->getHouseNumber(),
                     postalCode: $returnOptionsDTO->getReturnAddress()->getPostalCode(),
                     companyName: $returnOptionsDTO->getReturnAddress()->getCompanyName(),
                     departmentName: $returnOptionsDTO->getReturnAddress()->getDepartmentName(),
+                    street: $returnOptionsDTO->getReturnAddress()->getStreet(),
+                    houseNumberAddition: $returnOptionsDTO->getReturnAddress()->getHouseNumberAddition(),
                     city: $returnOptionsDTO->getReturnAddress()->getCity(),
                     addressLine: $returnOptionsDTO->getReturnAddress()->getFullAddress(),
+
                 ),
                 labelType: match(true) {
                     $returnOptionsDTO->getReturnOption() instanceof LabelInTheBox => PostnlLabelType::LabelInTheBox,

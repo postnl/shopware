@@ -14,15 +14,11 @@ use Firstred\PostNL\Entity\ProductOption;
 use Firstred\PostNL\Entity\Request\GetLocation;
 use Firstred\PostNL\Entity\Shipment;
 use Firstred\PostNL\PostNL;
-use Postnl\Sdk\Enums\Payload\Bundle;
-use Postnl\Sdk\Enums\Payload\Country;
-use Postnl\Sdk\Enums\Payload\ShipmentType;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\AddressDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ContactDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\InternationalShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\LabelSettingsDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ReturnOption\LabelInTheBox;
-use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ReturnOptionsDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentItemDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentOptionsDTO;
@@ -31,15 +27,15 @@ use PostNL\Shopware6\Service\PostNLNew\Common\Enum\DeliveryWindow;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\InternationalTrackingType;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelResolution;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelType;
+use PostNL\Shopware6\Service\PostNLNew\Common\Enum\TransactionCode;
+use PostNL\Shopware6\Service\PostNLNew\V2\DTO\ReturnOptionsDTO;
 use PostNL\Shopware6\Service\PostNLNew\V2\Enum\PrinterType;
 
 class ShipmentService
 {
     public function __construct(
         protected PostNL $client
-    )
-    {
-    }
+    ) {}
 
     /**
      * @param ShipmentItemDTO[] $shipmentItemDTOs
@@ -69,7 +65,7 @@ class ShipmentService
         $this->hydrateReturnOptions($shipment, $returnOptionsDTO);
 
         // Insurance is only available for domestic shipments
-        if($internationalShipmentDTO !== null) {
+        if ($internationalShipmentDTO !== null) {
             $this->hydrateInternationalShipment($shipment, $internationalShipmentDTO, $shipmentItemDTOs);
         }
         else {
@@ -84,7 +80,8 @@ class ShipmentService
             foreach ($response->getResponseShipments() as $responseItem) {
                 dump($responseItem->getBarcode(), $responseItem->getLabels());
             }
-        } catch (\Throwable $e) {
+        }
+        catch (\Throwable $e) {
             dd($e);
         }
         dd();
@@ -254,9 +251,9 @@ class ShipmentService
      * @param ShipmentItemDTO[] $shipmentItemDTOs
      */
     protected function hydrateInternationalShipment(
-        Shipment $shipment,
+        Shipment                  $shipment,
         ?InternationalShipmentDTO $internationalShipmentDTO,
-        array $shipmentItemDTOs
+        array                     $shipmentItemDTOs
     ): void
     {
         $customs = new Customs();
@@ -264,7 +261,15 @@ class ShipmentService
         $customs->setHandleAsNonDeliverable("false");
         $customs->setInvoice("true");
         $customs->setInvoiceNr($internationalShipmentDTO->getDocumentNumber());
-        $customs->setShipmentType('Commercial Goods');
+        $customs->setShipmentType(
+            match ($internationalShipmentDTO->getTransactionCode()) {
+                default => 'Commercial Goods',
+                TransactionCode::RETURNED_GOODS => 'Returned Goods',
+                TransactionCode::GIFT => 'Gift',
+                TransactionCode::COMMERCIAL_SAMPLE => 'Commercial Sample',
+                TransactionCode::DOCUMENTS => 'Documents',
+            }
+        );
 
         //International Product options
         $shipment->setProductOptions(
@@ -274,7 +279,7 @@ class ShipmentService
                     InternationalTrackingType::Insured => [new ProductOption('004', '015')],
                     InternationalTrackingType::InsuredPlus => [new ProductOption('004', '016')],
                     default => [new ProductOption('005', '026')]
-                }
+                },
             ]
         );
 
@@ -287,7 +292,7 @@ class ShipmentService
             $content = new Content();
             $content->setDescription($shipmentItemDTO->getLabel());
             $content->setQuantity((string)$shipmentItemDTO->getQuantity());
-            $content->setWeight((string)($shipmentItemDTO->getWeightInGrams()*$shipmentItemDTO->getQuantity()));
+            $content->setWeight((string)($shipmentItemDTO->getWeightInGrams() * $shipmentItemDTO->getQuantity()));
             $content->setValue((string)$shipmentItemDTO->getValue());
             $content->setHSTariffNr($shipmentItemDTO->getHsCode());
             $content->setCountryOfOrigin($shipmentItemDTO->getCountryOfOrigin());
@@ -300,11 +305,11 @@ class ShipmentService
     }
 
     protected function hydrateReturnOptions(
-        Shipment $shipment,
+        Shipment          $shipment,
         ?ReturnOptionsDTO $returnOptionsDTO = null,
     ): void
     {
-        if($returnOptionsDTO === null) {
+        if ($returnOptionsDTO === null) {
             return;
         }
 
@@ -321,21 +326,21 @@ class ShipmentService
         $shipment->setAddresses(
             [
                 ...$shipment->getAddresses(),
-                $returnAddress
+                $returnAddress,
             ]
         );
+
+        $shipment->setReturnBarcode($returnOptionsDTO->getReturnBarcode());
 
         $shipment->setProductOptions(
             [
                 ...$shipment->getProductOptions() ?? [],
                 new ProductOption('191', '001'), // 35 day return period
-                ...match(true) {
+                ...match (true) {
                     $returnOptionsDTO->getReturnOption() instanceof LabelInTheBox => [new ProductOption('152', '028')],
                     default => [],
-                }
+                },
             ]
         );
-
-        $shipment->setReturnBarcode("3SFSCH987285629 ");
     }
 }
