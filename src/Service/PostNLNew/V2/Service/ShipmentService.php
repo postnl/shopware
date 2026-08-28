@@ -82,11 +82,12 @@ class ShipmentService
             $response = $this->client->generateLabel($shipment, $printerType, $shipmentDTO->isPreAnnounce());
 
             foreach ($response->getResponseShipments() as $responseItem) {
-                dd($responseItem->getBarcode(), $responseItem->getLabels()[0]);
+                dump($responseItem->getBarcode(), $responseItem->getLabels());
             }
         } catch (\Throwable $e) {
             dd($e);
         }
+        dd();
     }
 
     protected function buildShipment(
@@ -334,5 +335,7 @@ class ShipmentService
                 }
             ]
         );
+
+        $shipment->setReturnBarcode("3SFSCH987285629 ");
     }
 }

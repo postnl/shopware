@@ -15,6 +15,7 @@ use Postnl\Sdk\Enums\Payload\DeliveryWindowService;
 use Postnl\Sdk\Enums\Payload\LabelOutputType;
 use Postnl\Sdk\Enums\Payload\LabelPageOrientation;
 use Postnl\Sdk\Enums\Payload\LabelResolution as PostnlLabelResolution;
+use Postnl\Sdk\Enums\Payload\LabelType as PostnlLabelType;
 use Postnl\Sdk\Enums\Payload\MinimalAgeCheck;
 use Postnl\Sdk\Enums\Payload\ReceiverType;
 use Postnl\Sdk\Enums\Payload\ReturnPeriod;
@@ -39,7 +40,6 @@ use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ContactDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\InternationalShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\LabelSettingsDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ReturnOption\LabelInTheBox;
-use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ReturnOption\ShipmentAndReturnLabel;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ReturnOptionsDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentItemDTO;
@@ -101,11 +101,12 @@ class ShipmentService
             };
 
             foreach ($response->items() as $responseItem) {
-                dd($responseItem->barcode, $responseItem->labels->first());
+                dump($responseItem->barcode, $responseItem->labels);
             }
         } catch (\Throwable $e) {
             dd(error:$e,request:$request);
         }
+        dd();
     }
 
     protected function buildShipment(
@@ -358,7 +359,7 @@ class ShipmentService
                     addressLine: $returnOptionsDTO->getReturnAddress()->getFullAddress(),
                 ),
                 labelType: match(true) {
-                    $returnOptionsDTO->getReturnOption() instanceof LabelInTheBox => \Postnl\Sdk\Enums\Payload\LabelType::LabelInTheBox,
+                    $returnOptionsDTO->getReturnOption() instanceof LabelInTheBox => PostnlLabelType::LabelInTheBox,
                     default => null,
                 },
             )
