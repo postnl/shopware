@@ -311,7 +311,7 @@ class ShipmentService
             $content[] = new Content(
                 description: $shipmentItemDTO->getLabel(),
                 quantity: $shipmentItemDTO->getQuantity(),
-                weight: $shipmentItemDTO->getWeightInGrams()*$shipmentItemDTO->getQuantity(),
+                weight: $shipmentItemDTO->getWeightInGrams() * $shipmentItemDTO->getQuantity(),
                 value: $shipmentItemDTO->getValue(),
                 countryOfOrigin: Country::fromValue($shipmentItemDTO->getCountryOfOrigin()),
                 hsTariffNumber: $shipmentItemDTO->getHsCode()
@@ -322,7 +322,7 @@ class ShipmentService
             new InternationalShipmentData(
                 customs: new Customs(
                     content: $content,
-                    transactionCode: (string)TransactionCode::SALE_OF_GOODS->value,
+                    transactionCode: TransactionCode::SALE_OF_GOODS,
                     currency: Currency::fromValue($shipmentData->getCurrency()),
                     associatedDocument: new AssociatedDocument(
                         type: AssociatedDocumentType::Invoice,
