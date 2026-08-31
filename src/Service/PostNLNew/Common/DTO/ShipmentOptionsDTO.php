@@ -7,20 +7,19 @@ namespace PostNL\Shopware6\Service\PostNLNew\Common\DTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\AgeCheck;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\ConfirmationType;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\DeliveryWindow;
-use Shopware\Core\Framework\Struct\Struct;
 
-class ShipmentOptionsDTO extends Struct
+class ShipmentOptionsDTO
 {
     public function __construct(
-        protected string $productCode,
-        protected ?bool $statedAddressOnly = null,
-        protected ?bool $returnWhenNotHome = null,
-        protected ?bool $adrLq = null,
-        protected ?bool $registered = null,
-        protected ?DeliveryWindow $deliveryWindow = null,
-        protected ?AgeCheck $ageCheck = null,
+        protected string            $productCode,
+        protected ?bool             $statedAddressOnly = null,
+        protected ?bool             $returnWhenNotHome = null,
+        protected ?bool             $adrLq = null,
+        protected ?bool             $registered = null,
+        protected ?DeliveryWindow   $deliveryWindow = null,
+        protected ?AgeCheck         $ageCheck = null,
         protected ?ConfirmationType $confirmation = null,
-        protected ?float $insuredValue = null,
+        protected ?float            $insuredValue = null,
     ) {}
 
     public function getProductCode(): string

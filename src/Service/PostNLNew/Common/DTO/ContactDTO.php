@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace PostNL\Shopware6\Service\PostNLNew\Common\DTO;
 
-use Shopware\Core\Framework\Struct\Struct;
-
-class ContactDTO extends Struct
+class ContactDTO
 {
     public function __construct(
         protected ?string $firstName = null,

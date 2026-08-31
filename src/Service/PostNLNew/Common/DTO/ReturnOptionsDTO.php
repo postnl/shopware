@@ -9,27 +9,28 @@ use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ReturnOption\ReturnOptionInter
 class ReturnOptionsDTO
 {
     public function __construct(
-        protected AddressDTO $returnAddress,
-        protected ReturnOptionInterface $returnOption,
+        protected AddressDTO            $address,
+        protected ReturnOptionInterface $option,
+        protected ?string               $barcode = null,
     ) {}
 
-    public function getReturnAddress(): AddressDTO
+    public function getAddress(): AddressDTO
     {
-        return $this->returnAddress;
+        return $this->address;
     }
 
-    public function setReturnAddress(AddressDTO $returnAddress): void
+    public function setAddress(AddressDTO $address): void
     {
-        $this->returnAddress = $returnAddress;
+        $this->address = $address;
     }
 
-    public function getReturnOption(): ReturnOptionInterface
+    public function getOption(): ReturnOptionInterface
     {
-        return $this->returnOption;
+        return $this->option;
     }
 
-    public function setReturnOption(ReturnOptionInterface $returnOption): void
+    public function setOption(ReturnOptionInterface $option): void
     {
-        $this->returnOption = $returnOption;
+        $this->option = $option;
     }
 }

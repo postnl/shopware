@@ -4,24 +4,22 @@ declare(strict_types=1);
 
 namespace PostNL\Shopware6\Service\PostNLNew\Common\DTO;
 
-use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ReturnOption\ReturnOptionInterface;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentType\ShipmentTypeInterface;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\PackageType;
-use Shopware\Core\Framework\Struct\Struct;
 
-class ShipmentDTO extends Struct
+class ShipmentDTO
 {
     public const CREATE_LABEL = 0b01;
     public const PREANNOUNCE  = 0b10;
 
     public function __construct(
-        protected ShipmentTypeInterface  $shipmentType,
-        protected PackageType            $packageType,
-        protected int                    $action,
-        protected \DateTimeInterface     $handoverDate,
-        protected \DateTimeInterface     $deliveryDate,
-        protected ?string                $barcode = null,
-        protected ?string                $reference = null,
+        protected ShipmentTypeInterface $shipmentType,
+        protected PackageType           $packageType,
+        protected int                   $action,
+        protected \DateTimeInterface    $handoverDate,
+        protected \DateTimeInterface    $deliveryDate,
+        protected ?string               $barcode = null,
+        protected ?string               $reference = null,
     )
     {
         /**

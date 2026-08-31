@@ -6,8 +6,8 @@ namespace PostNL\Shopware6\Service\PostNLNew\Common\Enum;
 
 enum LabelPosition
 {
-    case TOP_LEFT;
-    case TOP_RIGHT;
-    case BOTTOM_LEFT;
-    case BOTTOM_RIGHT;
+    case TopLeft;
+    case TopRight;
+    case BottomLeft;
+    case BottomRight;
 }

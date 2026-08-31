@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace PostNL\Shopware6\Service\PostNLNew\Common\DTO;
 
-use Shopware\Core\Framework\Struct\Struct;
-
-class AddressDTO extends Struct
+class AddressDTO
 {
     public function __construct(
-        protected string $countryIso,
+        protected string  $countryIso,
         protected ?string $postalCode = null,
         protected ?string $street = null,
         protected ?string $houseNumber = null,

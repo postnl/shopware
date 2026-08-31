@@ -5,13 +5,11 @@ declare(strict_types=1);
 namespace PostNL\Shopware6\Service\PostNLNew\Common\DTO;
 
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelOrientation;
-use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelPageSize;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelPosition;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelResolution;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelType;
-use Shopware\Core\Framework\Struct\Struct;
 
-class LabelSettingsDTO extends Struct
+class LabelSettingsDTO
 {
     public function __construct(
         protected LabelOrientation $labelOrientation = LabelOrientation::Landscape,
@@ -43,7 +41,7 @@ class LabelSettingsDTO extends Struct
 
     public function getLabelResolution(): ?LabelResolution
     {
-        return match($this->labelType) {
+        return match ($this->labelType) {
             LabelType::GIF, LabelType::JPG, LabelType::PNG, LabelType::ZPL => $this->labelResolution ?? LabelResolution::DPI_200,
             default => null,
         };
@@ -56,8 +54,8 @@ class LabelSettingsDTO extends Struct
 
     public function getLabelPosition(): ?LabelPosition
     {
-        return match($this->isMergeLabels()) {
-            true => $this->labelPosition ?? LabelPosition::TOP_LEFT,
+        return match ($this->isMergeLabels()) {
+            true => $this->labelPosition ?? LabelPosition::TopLeft,
             default => null,
         };
     }

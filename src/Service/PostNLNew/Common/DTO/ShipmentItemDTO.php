@@ -4,18 +4,16 @@ declare(strict_types=1);
 
 namespace PostNL\Shopware6\Service\PostNLNew\Common\DTO;
 
-use Shopware\Core\Framework\Struct\Struct;
-
-class ShipmentItemDTO extends Struct
+class ShipmentItemDTO
 {
     public function __construct(
-        protected string $label,
-        protected string $sku,
-        protected int $quantity = 1,
-        protected int $weightInGrams = 0,
+        protected string  $label,
+        protected string  $sku,
+        protected int     $quantity = 1,
+        protected int     $weightInGrams = 0,
         protected ?string $hsCode = null,
         protected ?string $countryOfOrigin = null,
-        protected float $value = 0
+        protected float   $value = 0
     ) {}
 
     public function getLabel(): string

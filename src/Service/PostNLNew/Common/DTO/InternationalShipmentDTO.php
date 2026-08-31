@@ -1,22 +1,20 @@
 <?php
+
 declare(strict_types=1);
 
 namespace PostNL\Shopware6\Service\PostNLNew\Common\DTO;
 
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\InternationalTrackingType;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\TransactionCode;
-use Shopware\Core\Framework\Struct\Struct;
 
-class InternationalShipmentDTO extends Struct
+class InternationalShipmentDTO
 {
     public function __construct(
         protected ?InternationalTrackingType $trackingType,
         protected ?string                    $currency,
         protected ?string                    $documentNumber,
-        protected TransactionCode            $transactionCode = TransactionCode::SALE_OF_GOODS,
-    )
-    {
-    }
+        protected TransactionCode            $transactionCode = TransactionCode::SaleOfGoods,
+    ) {}
 
     public function getTrackingType(): ?InternationalTrackingType
     {
