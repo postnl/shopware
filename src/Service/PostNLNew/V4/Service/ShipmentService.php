@@ -160,7 +160,7 @@ class ShipmentService
                     receiverType: empty($recipientAddressDTO->getCompanyName()) ? ReceiverType::Consumer : ReceiverType::Business
                 )
             )
-            ->handoverDate(date: $shipmentDTO->getHandoverDate()->format('Y-m-d'));
+            ->handoverDate(date: $shipmentDTO->getHandoverDate());
     }
 
     /** @param ShipmentItemDTO[] $shipmentItemDTOs */
