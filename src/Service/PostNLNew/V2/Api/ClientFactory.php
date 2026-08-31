@@ -31,7 +31,6 @@ class ClientFactory implements ClientFactoryInterface
         bool   $sandbox = false,
         bool   $debug = false,
         CustomerDataStruct $customerData = null,
-//        array  $senderAddress = []
     ): Client
     {
         $this->logger->debug("Creating API client", [
@@ -44,15 +43,11 @@ class ClientFactory implements ClientFactoryInterface
         try {
             $customer = Customer::create($customerData->getVarsForApi());
             $customer->setCollectionLocation('123456');
-//            $customer->setAddress((Address::create($senderAddress))->setAddressType('02'));
 
             $requestFactory = new GuzzleRequestFactory();
             $requestFactory->addHeader('SourceSystem', 25);
             $requestFactory->addHeader('X-PostNL-Client-Versions', $this->versionProvider->getAllAsString(Context::createDefaultContext()));
-
-            if (function_exists("php_uname")) {
-                $requestFactory->addHeader('X-PostNL-Client-Info', php_uname());
-            }
+            $requestFactory->addHeader('X-PostNL-Client-Info', php_uname());
 
             $postNL = new PostNL($customer, $apiKey, $sandbox);
             $postNL->setRequestFactory($requestFactory);
@@ -63,14 +58,12 @@ class ClientFactory implements ClientFactoryInterface
                 'apiKey' => StringHelper::obfuscate($apiKey),
                 'sandbox' => $sandbox,
                 'customerData' => $customerData,
-//                'senderAddress' => $senderAddress,
             ]);
 
             throw new ClientCreationException([
                 'apiKey' => StringHelper::obfuscate($apiKey),
                 'sandbox' => $sandbox,
                 'customerData' => $customerData,
-//                'senderAddress' => $senderAddress,
             ], $e);
         }
     }
@@ -90,7 +83,6 @@ class ClientFactory implements ClientFactoryInterface
             $config->isSandboxMode(),
             $config->isDebugMode(),
             $config->getCustomerData(),
-//            $config->getSenderAddress()
         );
     }
 }

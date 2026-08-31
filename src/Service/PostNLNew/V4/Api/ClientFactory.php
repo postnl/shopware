@@ -33,10 +33,10 @@ class ClientFactory implements ClientFactoryInterface
             ->withApiKey($apiKey)
             ->withSandbox($sandbox)
             ->withMinLogLevel($debug ? LoggerLevel::Debug : LoggerLevel::Info)
-            ->withHttpHeader('X-PostNL-Client-Versions', $this->versionProvider->getAllAsString(Context::createDefaultContext()))
-            ->withHttpHeader('X-PostNL-Client-Info', php_uname())
+            ->withLogger($this->logger)
             ->withSourceSystem('25')
-            ->withLogger($this->logger);
+            ->withHttpHeader('X-PostNL-Client-Versions', $this->versionProvider->getAllAsString(Context::createDefaultContext()))
+            ->withHttpHeader('X-PostNL-Client-Info', php_uname());
 
         if ($customerData instanceof CustomerDataStruct) {
             $factory->withCustomerCredentials($customerData->getCustomerNumber(), $customerData->getCustomerCode());
