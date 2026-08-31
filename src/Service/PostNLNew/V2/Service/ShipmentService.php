@@ -28,7 +28,8 @@ use PostNL\Shopware6\Service\PostNLNew\Common\Enum\InternationalTrackingType;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelResolution;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelType;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\TransactionCode;
-use PostNL\Shopware6\Service\PostNLNew\V2\DTO\ReturnOptionsDTO;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ReturnOptionsDTO;
+use PostNL\Shopware6\Service\PostNLNew\Common\Enum\Zone;
 use PostNL\Shopware6\Service\PostNLNew\V2\Enum\PrinterType;
 
 class ShipmentService
@@ -61,15 +62,17 @@ class ShipmentService
         $shipment = $this->buildShipment($shipmentDTO, $senderAddressDTO, $recipientAddressDTO, $contactDTO, $shipmentOptionsDTO);
         $this->hydrateItems($shipment, $shipmentItemDTOs);
         $this->hydrateOptions($shipment, $shipmentOptionsDTO);
-        $this->hydratePickupPoint($shipment, $shipmentDTO);
-        $this->hydrateReturnOptions($shipment, $returnOptionsDTO);
 
-        // Insurance is only available for domestic shipments
-        if ($internationalShipmentDTO !== null) {
-            $this->hydrateInternationalShipment($shipment, $internationalShipmentDTO, $shipmentItemDTOs);
+        if(Zone::isDomestic($recipientAddressDTO->getCountryIso())) {
+            $this->hydratePickupPoint($shipment, $shipmentDTO);
+            $this->hydrateReturnOptions($shipment, $returnOptionsDTO);
+            $this->hydrateInsurance($shipment, $shipmentOptionsDTO);
+        }
+        else if ($internationalShipmentDTO !== null) {
+            $this->hydrateInternationalShipment($shipment, $recipientAddressDTO, $internationalShipmentDTO, $shipmentItemDTOs);
         }
         else {
-            $this->hydrateInsurance($shipment, $shipmentOptionsDTO);
+            throw new \RuntimeException('Shipment is international but missing international shipment data');
         }
 
         $printerType = $this->getPrinterType($labelSettingsDTO);
@@ -251,8 +254,9 @@ class ShipmentService
      * @param ShipmentItemDTO[] $shipmentItemDTOs
      */
     protected function hydrateInternationalShipment(
-        Shipment                  $shipment,
-        ?InternationalShipmentDTO $internationalShipmentDTO,
+        Shipment                 $shipment,
+        AddressDTO               $recipientAddressDTO,
+        InternationalShipmentDTO $internationalShipmentDTO,
         array                     $shipmentItemDTOs
     ): void
     {
@@ -264,10 +268,10 @@ class ShipmentService
         $customs->setShipmentType(
             match ($internationalShipmentDTO->getTransactionCode()) {
                 default => 'Commercial Goods',
-                TransactionCode::RETURNED_GOODS => 'Returned Goods',
-                TransactionCode::GIFT => 'Gift',
-                TransactionCode::COMMERCIAL_SAMPLE => 'Commercial Sample',
-                TransactionCode::DOCUMENTS => 'Documents',
+                TransactionCode::ReturnedGoods => 'Returned Goods',
+                TransactionCode::Gift => 'Gift',
+                TransactionCode::CommercialSample => 'Commercial Sample',
+                TransactionCode::Documents => 'Documents',
             }
         );
 
@@ -278,8 +282,12 @@ class ShipmentService
                 ...match ($internationalShipmentDTO->getTrackingType()) {
                     InternationalTrackingType::Insured => [new ProductOption('004', '015')],
                     InternationalTrackingType::InsuredPlus => [new ProductOption('004', '016')],
-                    default => [new ProductOption('005', '026')]
+                    default => [new ProductOption('005', '026')] // Regular track and trace
                 },
+                ...match(Zone::isEU($recipientAddressDTO->getCountryIso())) {
+                    true => [new ProductOption('101', '012')], // Parcels EU
+                    false => [],
+                }
             ]
         );
 
@@ -313,15 +321,21 @@ class ShipmentService
             return;
         }
 
+        if($returnOptionsDTO->getBarcode() === null) {
+            throw new \Exception('Return barcode is required for V2 API');
+        }
+
+        $shipment->setReturnBarcode($returnOptionsDTO->getBarcode());
+
         $returnAddress = new Address();
         $returnAddress->setAddressType('08');
-        $returnAddress->setCountrycode($returnOptionsDTO->getReturnAddress()->getCountryIso());
-        $returnAddress->setZipcode($returnOptionsDTO->getReturnAddress()->getPostalCode());
-        $returnAddress->setCity($returnOptionsDTO->getReturnAddress()->getCity());
-        $returnAddress->setStreet($returnOptionsDTO->getReturnAddress()->getStreet());
-        $returnAddress->setHouseNr($returnOptionsDTO->getReturnAddress()->getHouseNumber());
-        $returnAddress->setHouseNrExt($returnOptionsDTO->getReturnAddress()->getHouseNumberAddition());
-        $returnAddress->setCompanyName($returnOptionsDTO->getReturnAddress()->getCompanyName());
+        $returnAddress->setCountrycode($returnOptionsDTO->getAddress()->getCountryIso());
+        $returnAddress->setZipcode($returnOptionsDTO->getAddress()->getPostalCode());
+        $returnAddress->setCity($returnOptionsDTO->getAddress()->getCity());
+        $returnAddress->setStreet($returnOptionsDTO->getAddress()->getStreet());
+        $returnAddress->setHouseNr($returnOptionsDTO->getAddress()->getHouseNumber());
+        $returnAddress->setHouseNrExt($returnOptionsDTO->getAddress()->getHouseNumberAddition());
+        $returnAddress->setCompanyName($returnOptionsDTO->getAddress()->getCompanyName());
 
         $shipment->setAddresses(
             [
@@ -330,14 +344,12 @@ class ShipmentService
             ]
         );
 
-        $shipment->setReturnBarcode($returnOptionsDTO->getReturnBarcode());
-
         $shipment->setProductOptions(
             [
                 ...$shipment->getProductOptions() ?? [],
                 new ProductOption('191', '001'), // 35 day return period
                 ...match (true) {
-                    $returnOptionsDTO->getReturnOption() instanceof LabelInTheBox => [new ProductOption('152', '028')],
+                    $returnOptionsDTO->getOption() instanceof LabelInTheBox => [new ProductOption('152', '028')],
                     default => [],
                 },
             ]

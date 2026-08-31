@@ -52,15 +52,6 @@ class Client implements ClientInterface
             $this->shipmentService = new ShipmentService($this->client);
         }
 
-        if ($returnOptionsDTO instanceof ReturnOptionsDTO) {
-            // TODO if returnOptionsDTO is set, generate a return barcode.
-            $returnOptionsDTO = new V2ReturnOptionsDTO(
-                $returnOptionsDTO->getReturnAddress(),
-                $returnOptionsDTO->getReturnOption(),
-                "3SFSCH987285629"
-            );
-        }
-
         $this->shipmentService->createShipment(
             $shipmentDTO,
             $senderAddressDTO,

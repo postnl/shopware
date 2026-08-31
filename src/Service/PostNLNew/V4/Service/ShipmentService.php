@@ -55,6 +55,7 @@ use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelResolution;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelType;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\PackageType;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\TransactionCode;
+use PostNL\Shopware6\Service\PostNLNew\Common\Enum\Zone;
 
 class ShipmentService
 {
@@ -82,15 +83,17 @@ class ShipmentService
         $request = $this->buildShipment($shipmentDTO, $senderAddressDTO, $recipientAddressDTO, $contactDTO);
         $this->hydrateItems($request, $shipmentDTO, $shipmentItemDTOs);
         $this->hydrateLabelSettings($request, $labelSettingsDTO);
-        $this->hydratePickupPoint($request, $shipmentDTO);
-        $this->hydrateReturnOptions($request, $returnOptionsDTO);
 
-        // Services are only available for domestic shipments
-        if($internationalShipmentDTO !== null) {
+        if(Zone::isDomestic($recipientAddressDTO->getCountryIso())) {
+            $this->hydratePickupPoint($request, $shipmentDTO);
+            $this->hydrateReturnOptions($request, $returnOptionsDTO);
+            $this->hydrateServices($request, $shipmentOptionsDTO);
+        }
+        else if($internationalShipmentDTO !== null) {
             $this->hydrateInternationalShipment($request, $internationalShipmentDTO, $shipmentItemDTOs);
         }
         else {
-            $this->hydrateServices($request, $shipmentOptionsDTO);
+            throw new \RuntimeException('Shipment is international but missing international shipment data');
         }
 
         try {
@@ -157,7 +160,7 @@ class ShipmentService
                     receiverType: empty($recipientAddressDTO->getCompanyName()) ? ReceiverType::Consumer : ReceiverType::Business
                 )
             )
-            ->handoverDate(date: $shipmentDTO->getHandoverDate()->format(DATE_ATOM));
+            ->handoverDate(date: $shipmentDTO->getHandoverDate()->format('Y-m-d'));
     }
 
     /** @param ShipmentItemDTO[] $shipmentItemDTOs */
@@ -293,14 +296,11 @@ class ShipmentService
      * @param ShipmentItemDTO[] $shipmentItemDTOs
      */
     protected function hydrateInternationalShipment(
-        ShipmentDeliveryRequest $request,
-        ?InternationalShipmentDTO $shipmentData,
-        array $shipmentItemDTOs
+        ShipmentDeliveryRequest  $request,
+        InternationalShipmentDTO $internationalShipmentDTO,
+        array                    $shipmentItemDTOs
     ): void
     {
-        if (!$shipmentData) {
-            return;
-        }
 
         $content = [];
         foreach ($shipmentItemDTOs as $shipmentItemDTO) {
@@ -318,20 +318,20 @@ class ShipmentService
             new InternationalShipmentData(
                 customs: new Customs(
                     content: $content,
-                    transactionCode: match($shipmentData->getTransactionCode()) {
+                    transactionCode: match($internationalShipmentDTO->getTransactionCode()) {
                         default => PostnlTransactionCode::SaleOfGoods,
-                        TransactionCode::RETURNED_GOODS => PostnlTransactionCode::ReturnedGoods,
-                        TransactionCode::GIFT => PostnlTransactionCode::Gift, // Gift not (yet) supported by the API
-                        TransactionCode::COMMERCIAL_SAMPLE => PostnlTransactionCode::CommercialSample,
-                        TransactionCode::DOCUMENTS => PostnlTransactionCode::Documents,
+                        TransactionCode::ReturnedGoods => PostnlTransactionCode::ReturnedGoods,
+                        TransactionCode::Gift => PostnlTransactionCode::Gift, // Gift not (yet) supported by the API
+                        TransactionCode::CommercialSample => PostnlTransactionCode::CommercialSample,
+                        TransactionCode::Documents => PostnlTransactionCode::Documents,
                     },
-                    currency: Currency::fromValue($shipmentData->getCurrency()),
+                    currency: Currency::fromValue($internationalShipmentDTO->getCurrency()),
                     associatedDocument: new AssociatedDocument(
                         type: AssociatedDocumentType::Invoice,
-                        number: $shipmentData->getDocumentNumber()
+                        number: $internationalShipmentDTO->getDocumentNumber()
                     ),
                 ),
-                bundle: match ($shipmentData->getTrackingType()) {
+                bundle: match ($internationalShipmentDTO->getTrackingType()) {
                     InternationalTrackingType::Insured => Bundle::Insured,
                     InternationalTrackingType::InsuredPlus => Bundle::InsuredPlus,
                     default => Bundle::TrackTrace
@@ -351,17 +351,18 @@ class ShipmentService
 
         $request->returnOptions(
             returnOptions: new ShipmentReturnOptions(
+                returnBarcode: $returnOptionsDTO->getBarcode(),
                 returnPeriod: ReturnPeriod::IN_35_DAYS,
                 returnAddress: new Address(
-                    countryIso: Country::fromValue($returnOptionsDTO->getReturnAddress()->getCountryIso()),
-                    houseNumber: $returnOptionsDTO->getReturnAddress()->getHouseNumber(),
-                    postalCode: $returnOptionsDTO->getReturnAddress()->getPostalCode(),
-                    companyName: $returnOptionsDTO->getReturnAddress()->getCompanyName(),
-                    departmentName: $returnOptionsDTO->getReturnAddress()->getDepartmentName(),
-                    street: $returnOptionsDTO->getReturnAddress()->getStreet(),
-                    houseNumberAddition: $returnOptionsDTO->getReturnAddress()->getHouseNumberAddition(),
-                    city: $returnOptionsDTO->getReturnAddress()->getCity(),
-                    addressLine: $returnOptionsDTO->getReturnAddress()->getFullAddress(),
+                    countryIso: Country::fromValue($returnOptionsDTO->getAddress()->getCountryIso()),
+                    houseNumber: $returnOptionsDTO->getAddress()->getHouseNumber(),
+                    postalCode: $returnOptionsDTO->getAddress()->getPostalCode(),
+                    companyName: $returnOptionsDTO->getAddress()->getCompanyName(),
+                    departmentName: $returnOptionsDTO->getAddress()->getDepartmentName(),
+                    street: $returnOptionsDTO->getAddress()->getStreet(),
+                    houseNumberAddition: $returnOptionsDTO->getAddress()->getHouseNumberAddition(),
+                    city: $returnOptionsDTO->getAddress()->getCity(),
+                    addressLine: $returnOptionsDTO->getAddress()->getFullAddress(),
                 ),
             )
         );
