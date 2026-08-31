@@ -230,24 +230,24 @@ class ShipmentService
 
     protected function getPrinterType(LabelSettingsDTO $labelSettingsDTO): string
     {
-        $prefix = match ($labelSettingsDTO->getLabelType()) {
+        $printerType = match ($labelSettingsDTO->getLabelType()) {
             LabelType::GIF => PrinterType::GIF,
             LabelType::JPG => PrinterType::JPG,
             LabelType::ZPL => PrinterType::ZPL,
             default => PrinterType::PDF,
         };
 
-        if (is_null($labelSettingsDTO->getLabelResolution())) {
-            return $prefix->value;
+        if (!$printerType->supportsResolution()) {
+            return $printerType->value;
         }
 
         $resolution = match ($labelSettingsDTO->getLabelResolution()) {
-            LabelResolution::DPI_200 => '200 dpi',
+            default => '200 dpi',
             LabelResolution::DPI_300 => '300 dpi',
             LabelResolution::DPI_600 => '600 dpi',
         };
 
-        return sprintf('%s %s', $prefix->value, $resolution);
+        return sprintf('%s %s', $printerType->value, $resolution);
     }
 
     /**
