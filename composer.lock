@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "22d57478fbaf68c6a1ebc28b485e7b82",
+    "content-hash": "e945cb9626724601f37cd6f60aae91b1",
     "packages": [
         {
             "name": "composer/ca-bundle",
@@ -535,7 +535,7 @@
                     "src/Composer/Plugin.php"
                 ]
             },
-            "notification-url": "https://repo.packagist.com/postnl/downloads/",
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -565,11 +565,11 @@
         },
         {
             "name": "postnl/api-client-sdk",
-            "version": "v2.0.0",
+            "version": "v3.0.0",
             "dist": {
                 "type": "zip",
-                "url": "https://postnl.repo.packagist.com/memo/dists/postnl/api-client-sdk/2.0.0.0/6c15abe379765bc1d8796bcedcfb6ef06e99fa39.zip",
-                "reference": "6c15abe379765bc1d8796bcedcfb6ef06e99fa39",
+                "url": "https://postnl.repo.packagist.com/memo/dists/postnl/api-client-sdk/3.0.0.0/5107cb06a65727aee71df3b069c9decae76070fc.zip",
+                "reference": "5107cb06a65727aee71df3b069c9decae76070fc",
                 "mirrors": [
                     {
                         "url": "https://postnl.repo.packagist.com/memo/dists/%package%/%version%/r%reference%.%type%",
@@ -618,11 +618,7 @@
             },
             "autoload-dev": {
                 "psr-4": {
-                    "Tests\\Unit\\": "tests/Unit",
-                    "Tests\\Support\\": "tests/Support",
-                    "Tests\\E2E\\": "tests/E2E",
-                    "Tests\\SchemaValidation\\": "tests/SchemaValidation",
-                    "Tests\\Integration\\": "tests/Integration",
+                    "Tests\\": "tests/",
                     "Postnl\\Sdk\\PHPStan\\": "phpstan/",
                     "Scripts\\": "scripts/"
                 }
@@ -738,10 +734,10 @@
             ],
             "support": {
                 "email": "developer@postnl.nl",
-                "source": "https://github.com/Postnl-Production/api-client-sdk/tree/v2.0.0",
+                "source": "https://github.com/Postnl-Production/api-client-sdk/tree/v3.0.0",
                 "issues": "https://github.com/Postnl-Production/api-client-sdk/issues"
             },
-            "time": "2026-08-28T15:11:11+00:00"
+            "time": "2026-08-31T14:12:29+00:00"
         },
         {
             "name": "psr/cache",
@@ -869,7 +865,7 @@
                     "Psr\\Http\\Client\\": "src/"
                 }
             },
-            "notification-url": "https://repo.packagist.com/postnl/downloads/",
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -921,7 +917,7 @@
                     "Psr\\Http\\Message\\": "src/"
                 }
             },
-            "notification-url": "https://repo.packagist.com/postnl/downloads/",
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -975,7 +971,7 @@
                     "Psr\\Http\\Message\\": "src/"
                 }
             },
-            "notification-url": "https://repo.packagist.com/postnl/downloads/",
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -1028,7 +1024,7 @@
                     "Psr\\Log\\": "src"
                 }
             },
-            "notification-url": "https://repo.packagist.com/postnl/downloads/",
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -1078,7 +1074,7 @@
                     "Psr\\SimpleCache\\": "src/"
                 }
             },
-            "notification-url": "https://repo.packagist.com/postnl/downloads/",
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
