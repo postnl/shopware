@@ -40,7 +40,6 @@ use PostNL\Shopware6\Service\PostNLNew\Common\DTO\AddressDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ContactDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\InternationalShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\LabelSettingsDTO;
-use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ReturnOption\LabelInTheBox;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ReturnOptionsDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentItemDTO;
@@ -61,9 +60,7 @@ class ShipmentService
 {
     public function __construct(
         protected Client $client
-    )
-    {
-    }
+    ) {}
 
     /**
      * @param ShipmentItemDTO[] $shipmentItemDTOs
@@ -84,12 +81,12 @@ class ShipmentService
         $this->hydrateItems($request, $shipmentDTO, $shipmentItemDTOs);
         $this->hydrateLabelSettings($request, $labelSettingsDTO);
 
-        if(Zone::isDomestic($recipientAddressDTO->getCountryIso())) {
+        if (Zone::isDomestic($recipientAddressDTO->getCountryIso())) {
             $this->hydratePickupPoint($request, $shipmentDTO);
             $this->hydrateReturnOptions($request, $returnOptionsDTO);
             $this->hydrateServices($request, $shipmentOptionsDTO);
         }
-        else if($internationalShipmentDTO !== null) {
+        else if ($internationalShipmentDTO !== null) {
             $this->hydrateInternationalShipment($request, $internationalShipmentDTO, $shipmentItemDTOs);
         }
         else {
@@ -107,8 +104,9 @@ class ShipmentService
             foreach ($response->items() as $responseItem) {
                 dump($responseItem->barcode, $responseItem->labels);
             }
-        } catch (\Throwable $e) {
-            dd(error:$e,request:$request);
+        }
+        catch (\Throwable $e) {
+            dd(error: $e, request: $request);
         }
         dd();
     }
@@ -301,7 +299,6 @@ class ShipmentService
         array                    $shipmentItemDTOs
     ): void
     {
-
         $content = [];
         foreach ($shipmentItemDTOs as $shipmentItemDTO) {
             $content[] = new Content(
@@ -318,7 +315,7 @@ class ShipmentService
             new InternationalShipmentData(
                 customs: new Customs(
                     content: $content,
-                    transactionCode: match($internationalShipmentDTO->getTransactionCode()) {
+                    transactionCode: match ($internationalShipmentDTO->getTransactionCode()) {
                         default => PostnlTransactionCode::SaleOfGoods,
                         TransactionCode::ReturnedGoods => PostnlTransactionCode::ReturnedGoods,
                         TransactionCode::Gift => PostnlTransactionCode::Gift, // Gift not (yet) supported by the API
@@ -342,10 +339,10 @@ class ShipmentService
 
     protected function hydrateReturnOptions(
         ShipmentDeliveryRequest $request,
-        ?ReturnOptionsDTO $returnOptionsDTO = null,
+        ?ReturnOptionsDTO       $returnOptionsDTO = null,
     ): void
     {
-        if($returnOptionsDTO === null) {
+        if ($returnOptionsDTO === null) {
             return;
         }
 
