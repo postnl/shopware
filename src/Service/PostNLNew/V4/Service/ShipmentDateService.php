@@ -6,11 +6,12 @@ namespace PostNL\Shopware6\Service\PostNLNew\V4\Service;
 
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request\ShipmentDateDTO;
 use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 class ShipmentDateService
 {
     public function __construct(
-        protected LoggerInterface $logger,
+        protected LoggerInterface $logger = new NullLogger(),
     ) {}
 
     public function hydrateShipmentDates(

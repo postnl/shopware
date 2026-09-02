@@ -54,11 +54,14 @@ use PostNL\Shopware6\Service\PostNLNew\Common\Enum\LabelType;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\PackageType;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\TransactionCode;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\Zone;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 class ShipmentService
 {
     public function __construct(
-        protected Client $client
+        protected Client $client,
+        protected LoggerInterface $logger = new NullLogger(),
     ) {}
 
     /**

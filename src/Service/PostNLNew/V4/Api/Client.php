@@ -17,16 +17,19 @@ use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request\ShipmentItemDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request\ShipmentOptionsDTO;
 use PostNL\Shopware6\Service\PostNLNew\V4\Service\ShipmentDateService;
 use PostNL\Shopware6\Service\PostNLNew\V4\Service\ShipmentService;
+use PostNL\Shopware6\Service\PostNLNew\V4\Service\TimeframeService;
 use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 class Client implements ClientInterface
 {
     protected ?ShipmentService     $shipmentService     = null;
     protected ?ShipmentDateService $shipmentDateService = null;
+    protected ?TimeframeService $timeframeService = null;
 
     public function __construct(
         protected PostnlClient    $client,
-        protected LoggerInterface $logger
+        protected LoggerInterface $logger = new NullLogger(),
     ) {}
 
     /**
@@ -45,7 +48,7 @@ class Client implements ClientInterface
     ): void
     {
         if (!$this->shipmentService instanceof ShipmentService) {
-            $this->shipmentService = new ShipmentService($this->client);
+            $this->shipmentService = new ShipmentService($this->client, $this->logger);
         }
 
         $this->shipmentService->createShipment(

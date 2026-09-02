@@ -14,12 +14,13 @@ use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request\AddressDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request\ShipmentDateDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\DeliveryWindow;
 use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 class ShipmentDateService
 {
     public function __construct(
         protected PostNL          $client,
-        protected LoggerInterface $logger,
+        protected LoggerInterface $logger = new NullLogger(),
     ) {}
 
     public function hydrateShipmentDates(
