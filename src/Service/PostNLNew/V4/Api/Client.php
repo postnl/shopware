@@ -76,4 +76,19 @@ class Client implements ClientInterface
 
         $this->shipmentDateService->hydrateShipmentDates($shipmentDateDTO);
     }
+
+    public function getTimeframes(
+        ShipmentDateDTO $shipmentDateDTO,
+        AddressDTO $recipientAddressDTO
+    ): void
+    {
+        if (!$this->timeframeService instanceof TimeframeService) {
+            $this->timeframeService = new TimeframeService($this->client, $this->logger);
+        }
+
+        $this->timeframeService->getTimeframes(
+            $shipmentDateDTO,
+            $recipientAddressDTO,
+        );
+    }
 }

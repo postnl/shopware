@@ -36,4 +36,9 @@ interface ClientInterface
         AddressDTO      $recipientAddressDTO,
         AddressDTO      $senderAddressDTO,
     ): void;
+
+    public function getTimeframes(
+        ShipmentDateDTO $shipmentDateDTO,
+        AddressDTO      $recipientAddressDTO,
+    ): void;
 }
