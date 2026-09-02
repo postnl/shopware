@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace PostNL\Shopware6\Service\PostNLNew\V2\Api;
 
-use Firstred\PostNL\Entity\Address;
 use Firstred\PostNL\Entity\Customer;
 use Firstred\PostNL\Exception\InvalidArgumentException;
 use PostNL\Shopware6\Component\PostNL\Factory\GuzzleRequestFactory;

@@ -15,7 +15,6 @@ use Postnl\Sdk\Enums\Payload\DeliveryWindowService;
 use Postnl\Sdk\Enums\Payload\LabelOutputType;
 use Postnl\Sdk\Enums\Payload\LabelPageOrientation;
 use Postnl\Sdk\Enums\Payload\LabelResolution as PostnlLabelResolution;
-use Postnl\Sdk\Enums\Payload\LabelType as PostnlLabelType;
 use Postnl\Sdk\Enums\Payload\MinimalAgeCheck;
 use Postnl\Sdk\Enums\Payload\ReceiverType;
 use Postnl\Sdk\Enums\Payload\ReturnPeriod;
