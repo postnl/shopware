@@ -10,8 +10,8 @@ use Firstred\PostNL\Entity\Request\GetSentDate;
 use Firstred\PostNL\Entity\Request\GetSentDateRequest;
 use Firstred\PostNL\Exception\InvalidArgumentException;
 use Firstred\PostNL\PostNL;
-use PostNL\Shopware6\Service\PostNLNew\Common\DTO\AddressDTO;
-use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentDateDTO;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request\AddressDTO;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request\ShipmentDateDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\DeliveryWindow;
 use Psr\Log\LoggerInterface;
 

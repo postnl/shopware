@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace PostNL\Shopware6\Service\PostNLNew\Common\DTO;
+namespace PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request;
 
-use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentType\ShipmentTypeInterface;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request\ShipmentType\ShipmentTypeInterface;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\PackageType;
 
 class ShipmentDTO

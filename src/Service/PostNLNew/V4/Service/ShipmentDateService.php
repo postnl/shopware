@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace PostNL\Shopware6\Service\PostNLNew\V4\Service;
 
-use PostNL\Shopware6\Service\PostNLNew\Common\DTO\ShipmentDateDTO;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request\ShipmentDateDTO;
 use Psr\Log\LoggerInterface;
 
 class ShipmentDateService
