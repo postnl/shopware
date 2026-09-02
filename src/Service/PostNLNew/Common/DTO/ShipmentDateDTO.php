@@ -78,7 +78,7 @@ class ShipmentDateDTO
         return $this->handoverDate;
     }
 
-    public function setHandoverDate(\DateTime|\DateTimeImmutable $handoverDate): void
+    public function setHandoverDate(\DateTime|\DateTimeImmutable|null $handoverDate): void
     {
         $this->handoverDate = $handoverDate;
     }
@@ -88,7 +88,7 @@ class ShipmentDateDTO
         return $this->deliveryDate;
     }
 
-    public function setDeliveryDate(\DateTime|\DateTimeImmutable $deliveryDate): void
+    public function setDeliveryDate(\DateTime|\DateTimeImmutable|null $deliveryDate): void
     {
         $this->deliveryDate = $deliveryDate;
     }

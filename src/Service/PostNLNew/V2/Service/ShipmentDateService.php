@@ -76,8 +76,7 @@ class ShipmentDateService
                 $senderAddressDTO->getCountryIso(),
                 $receiverAddressDTO->getPostalCode(),
                 $shipmentDateDTO->getNow(),
-                (string)($shipmentDateDTO->getHandoverDelayInDays() + 1),
-                // PostNL expects this to be 1 for same day handover, 2 for next day handover, etc., so we add 1
+                (string)($shipmentDateDTO->getHandoverDelayInDays() + 1), // PostNL expects this to be 1 for same day handover, 2 for next day handover, etc., so we add 1
                 $receiverAddressDTO->getFullAddress(),
                 null
             )

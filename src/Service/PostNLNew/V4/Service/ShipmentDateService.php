@@ -26,7 +26,8 @@ class ShipmentDateService
 
     public function hydrateDeliveryDate(ShipmentDateDTO $shipmentDateDTO): void
     {
-        $shipmentDateDTO->setDeliveryDate($shipmentDateDTO->getHandoverDate()->modify('+1 day'));
+        $handoverDate = $shipmentDateDTO->getHandoverDate() ?? $this->calculateHandoverDateBasedOnNow($shipmentDateDTO);
+        $shipmentDateDTO->setDeliveryDate($handoverDate?->modify('+1 day'));
     }
 
     public function hydrateHandoverDate(ShipmentDateDTO $shipmentDateDTO): void
@@ -37,12 +38,12 @@ class ShipmentDateService
         });
     }
 
-    protected function calculateHandoverDateBasedOnDeliveryDate(ShipmentDateDTO $shipmentDateDTO): \DateTime|\DateTimeImmutable
+    protected function calculateHandoverDateBasedOnDeliveryDate(ShipmentDateDTO $shipmentDateDTO): \DateTime|\DateTimeImmutable|null
     {
-        return $shipmentDateDTO->getDeliveryDate()->modify('-1 day')->setTime(0, 0, 0);
+        return $shipmentDateDTO->getDeliveryDate()?->modify('-1 day')->setTime(0, 0, 0);
     }
 
-    protected function calculateHandoverDateBasedOnNow(ShipmentDateDTO $shipmentDateDTO): \DateTime|\DateTimeImmutable
+    protected function calculateHandoverDateBasedOnNow(ShipmentDateDTO $shipmentDateDTO): \DateTime|\DateTimeImmutable|null
     {
         $handoverDelay = $shipmentDateDTO->getHandoverDelayInDays() - 1;
         $handoverDays = $shipmentDateDTO->getHandoverDays();
