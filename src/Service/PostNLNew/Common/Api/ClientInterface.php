@@ -13,6 +13,7 @@ use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request\ShipmentDateDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request\ShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request\ShipmentItemDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request\ShipmentOptionsDTO;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Response\PickupLocationCollection;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Response\TimeframeCollection;
 
 interface ClientInterface
@@ -42,4 +43,8 @@ interface ClientInterface
         ShipmentDateDTO $shipmentDateDTO,
         AddressDTO      $recipientAddressDTO,
     ): TimeframeCollection;
+
+    public function getPickupLocations(
+        AddressDTO $recipientAddressDTO,
+    ): PickupLocationCollection;
 }

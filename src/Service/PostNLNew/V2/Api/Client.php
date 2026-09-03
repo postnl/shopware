@@ -15,7 +15,9 @@ use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request\ShipmentDateDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request\ShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request\ShipmentItemDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request\ShipmentOptionsDTO;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Response\PickupLocationCollection;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Response\TimeframeCollection;
+use PostNL\Shopware6\Service\PostNLNew\V2\Service\PickupLocationService;
 use PostNL\Shopware6\Service\PostNLNew\V2\Service\ShipmentDateService;
 use PostNL\Shopware6\Service\PostNLNew\V2\Service\ShipmentService;
 use PostNL\Shopware6\Service\PostNLNew\V2\Service\TimeframeService;
@@ -24,6 +26,7 @@ use Psr\Log\NullLogger;
 
 class Client implements ClientInterface
 {
+    protected ?PickupLocationService $pickupLocationService = null;
     protected ?ShipmentService     $shipmentService     = null;
     protected ?ShipmentDateService $shipmentDateService = null;
     protected ?TimeframeService $timeframeService = null;
@@ -97,4 +100,12 @@ class Client implements ClientInterface
         );
     }
 
+    public function getPickupLocations(AddressDTO $recipientAddressDTO): PickupLocationCollection
+    {
+        if (!$this->pickupLocationService instanceof PickupLocationService) {
+            $this->pickupLocationService = new PickupLocationService($this->client, $this->logger);
+        }
+
+        return $this->pickupLocationService->getPickupLocations($recipientAddressDTO);
+    }
 }
