@@ -9,20 +9,20 @@ use PostNL\Shopware6\Service\PostNLNew\Common\Enum\DeliveryWindow;
 class TimeSlotDTO
 {
     public function __construct(
-        protected \DateTime|\DateTimeImmutable $from,
-        protected \DateTime|\DateTimeImmutable $until,
-        protected bool $isAvailable,
-        protected string $unavailableReason,
+        protected ?\DateTimeInterface $from = null,
+        protected ?\DateTimeInterface $until = null,
         protected DeliveryWindow $deliveryWindow,
-        protected SustainabilityDTO $sustainability,
+        protected bool $isAvailable = false,
+        protected ?string $unavailableReason = null,
+        protected ?SustainabilityDTO $sustainability = null,
     ) {}
 
-    public function getFrom(): \DateTimeImmutable|\DateTime
+    public function getFrom(): \DateTimeInterface|null
     {
         return $this->from;
     }
 
-    public function getUntil(): \DateTimeImmutable|\DateTime
+    public function getUntil(): \DateTimeInterface|null
     {
         return $this->until;
     }
@@ -32,7 +32,7 @@ class TimeSlotDTO
         return $this->isAvailable;
     }
 
-    public function getUnavailableReason(): string
+    public function getUnavailableReason(): ?string
     {
         return $this->unavailableReason;
     }
@@ -42,7 +42,7 @@ class TimeSlotDTO
         return $this->deliveryWindow;
     }
 
-    public function getSustainability(): SustainabilityDTO
+    public function getSustainability(): ?SustainabilityDTO
     {
         return $this->sustainability;
     }

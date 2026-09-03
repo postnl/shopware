@@ -7,15 +7,15 @@ namespace PostNL\Shopware6\Service\PostNLNew\Common\DTO\Response;
 class TimeframeDTO
 {
     /**
-     * @param \DateTime|\DateTimeImmutable $date
-     * @param TimeSlotDTO[]                $timeSlots
+     * @param \DateTimeInterface $date
+     * @param TimeSlotDTO[]      $timeSlots
      */
     public function __construct(
-        protected \DateTime|\DateTimeImmutable $date,
-        protected array                        $timeSlots,
+        protected \DateTimeInterface $date,
+        protected array              $timeSlots = [],
     ) {}
 
-    public function getDate(): \DateTimeImmutable|\DateTime
+    public function getDate(): \DateTimeInterface
     {
         return $this->date;
     }
@@ -23,5 +23,20 @@ class TimeframeDTO
     public function getTimeSlots(): array
     {
         return $this->timeSlots;
+    }
+
+    public function addTimeslot(TimeSlotDTO $timeSlot)
+    {
+        $this->timeSlots[] = $timeSlot;
+    }
+
+    public function getAvailableSlots(): array
+    {
+        return array_filter($this->timeSlots, fn(TimeSlotDTO $timeSlot) => $timeSlot->isAvailable());
+    }
+
+    public function hasAvailableSlots(): bool
+    {
+        return array_any($this->timeSlots, fn(TimeSlotDTO $timeSlot) => $timeSlot->isAvailable());
     }
 }

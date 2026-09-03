@@ -5,10 +5,15 @@ declare(strict_types=1);
 namespace PostNL\Shopware6\Service\PostNLNew\V2\Service;
 
 use Firstred\PostNL\Entity\Request\GetTimeframes;
+use Firstred\PostNL\Entity\Response\ResponseTimeframes;
 use Firstred\PostNL\Entity\Timeframe;
 use Firstred\PostNL\PostNL;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request\AddressDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request\ShipmentDateDTO;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Response\SustainabilityDTO;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Response\TimeframeCollection;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Response\TimeframeDTO;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Response\TimeSlotDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\Enum\DeliveryWindow;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -23,7 +28,18 @@ class TimeframeService
     public function getTimeframes(
         ShipmentDateDTO $shipmentDateDTO,
         AddressDTO      $recipientAddressDTO
-    ): array
+    ): TimeframeCollection
+    {
+        $request = $this->buildRequest($shipmentDateDTO, $recipientAddressDTO);
+        $response = $this->client->getTimeframes($request);
+
+        return $this->transformResponse($response);
+    }
+
+    protected function buildRequest(
+        ShipmentDateDTO $shipmentDateDTO,
+        AddressDTO      $recipientAddressDTO
+    ): GetTimeframes
     {
         $deliveryOptions = array_map(
             fn(DeliveryWindow $deliveryWindow) => match ($deliveryWindow) {
@@ -36,7 +52,7 @@ class TimeframeService
             $shipmentDateDTO->getDeliveryWindows()
         );
 
-        $request = new GetTimeframes(
+        return new GetTimeframes(
             Timeframes: [
                 new Timeframe(
                     $recipientAddressDTO->getCity(),
@@ -56,9 +72,76 @@ class TimeframeService
                 ),
             ]
         );
+    }
 
-        $response = $this->client->getTimeframes($request);
+    protected function transformResponse(ResponseTimeframes $response): TimeframeCollection
+    {
+        $timeframes = new TimeframeCollection();
 
-        dd($response);
+        foreach ($response->getReasonNoTimeframes() as $reasonNoTimeframe) {
+            $timeframe = $timeframes->get($reasonNoTimeframe->getDate()->format('Y-m-d')) ?? new TimeframeDTO($reasonNoTimeframe->getDate());
+
+            foreach ($reasonNoTimeframe->getOptions() as $option) {
+                $timeframe->addTimeslot(
+                    timeSlot: new TimeSlotDTO(
+                        from: null,
+                        until: null,
+                        deliveryWindow: match ($option) {
+                            'Daytime' => DeliveryWindow::DayTime,
+                            'Evening' => DeliveryWindow::Evening,
+                            'Morning' => DeliveryWindow::Guaranteed_1000,
+                            'Noon' => DeliveryWindow::Guaranteed_1200,
+                            'Afternoon' => DeliveryWindow::Guaranteed_1700,
+                        },
+                        isAvailable: false,
+                        unavailableReason: $reasonNoTimeframe->getDescription(),
+                        sustainability: new SustainabilityDTO(
+                            code: $reasonNoTimeframe->getSustainability()->getCode(),
+                            description: $reasonNoTimeframe->getSustainability()->getDescription(),
+                        ),
+                    )
+                );
+            }
+
+            $timeframes->add($timeframe);
+        }
+
+        foreach ($response->getTimeframes() as $availableTimeframe) {
+            $timeframe = $timeframes->get($availableTimeframe->getDate()->format('Y-m-d')) ?? new TimeframeDTO($availableTimeframe->getDate());
+
+            foreach ($availableTimeframe->getTimeframes() as $availableTimeSlot) {
+                foreach ($availableTimeSlot->getOptions() as $option) {
+                    $timeframe->addTimeslot(
+                        timeSlot: new TimeSlotDTO(
+                            from: new \DateTimeImmutable(
+                                sprintf('%s %s', $availableTimeframe->getDate()->format('Y-m-d'), $availableTimeSlot->getFrom()),
+                                $availableTimeframe->getDate()->getTimezone()
+                            ),
+                            until: new \DateTimeImmutable(
+                                sprintf('%s %s', $availableTimeframe->getDate()->format('Y-m-d'), $availableTimeSlot->getTo()),
+                                $availableTimeframe->getDate()->getTimezone()
+                            ),
+                            deliveryWindow: match ($option) {
+                                'Daytime' => DeliveryWindow::DayTime,
+                                'Evening' => DeliveryWindow::Evening,
+                                'Morning' => DeliveryWindow::Guaranteed_1000,
+                                'Noon' => DeliveryWindow::Guaranteed_1200,
+                                'Afternoon' => DeliveryWindow::Guaranteed_1700,
+                            },
+                            isAvailable: true,
+                            unavailableReason: null,
+                            sustainability: new SustainabilityDTO(
+                                code: $availableTimeSlot->getSustainability()->getCode(),
+                                description: $availableTimeSlot->getSustainability()->getDescription(),
+                            ),
+                        )
+                    );
+                }
+            }
+
+            $timeframes->add($timeframe);
+        }
+
+        return $timeframes;
     }
 }

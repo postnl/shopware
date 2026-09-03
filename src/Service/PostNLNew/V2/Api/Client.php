@@ -15,6 +15,7 @@ use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request\ShipmentDateDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request\ShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request\ShipmentItemDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request\ShipmentOptionsDTO;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Response\TimeframeCollection;
 use PostNL\Shopware6\Service\PostNLNew\V2\Service\ShipmentDateService;
 use PostNL\Shopware6\Service\PostNLNew\V2\Service\ShipmentService;
 use PostNL\Shopware6\Service\PostNLNew\V2\Service\TimeframeService;
@@ -84,13 +85,13 @@ class Client implements ClientInterface
     public function getTimeframes(
         ShipmentDateDTO $shipmentDateDTO,
         AddressDTO $recipientAddressDTO
-    ): void
+    ): TimeframeCollection
     {
         if (!$this->timeframeService instanceof TimeframeService) {
             $this->timeframeService = new TimeframeService($this->client, $this->logger);
         }
 
-        $this->timeframeService->getTimeframes(
+        return $this->timeframeService->getTimeframes(
             $shipmentDateDTO,
             $recipientAddressDTO,
         );

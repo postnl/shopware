@@ -13,6 +13,7 @@ use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request\ShipmentDateDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request\ShipmentDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request\ShipmentItemDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request\ShipmentOptionsDTO;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Response\TimeframeCollection;
 
 interface ClientInterface
 {
@@ -40,5 +41,5 @@ interface ClientInterface
     public function getTimeframes(
         ShipmentDateDTO $shipmentDateDTO,
         AddressDTO      $recipientAddressDTO,
-    ): void;
+    ): TimeframeCollection;
 }
