@@ -23,6 +23,7 @@ use Postnl\Sdk\Enums\Payload\TransactionCode as PostnlTransactionCode;
 use Postnl\Sdk\RequestData\V4\Address;
 use Postnl\Sdk\RequestData\V4\Contact;
 use Postnl\Sdk\RequestData\V4\CustomerReferences;
+use Postnl\Sdk\RequestData\V4\DeliveryWindow as PostnlDeliveryWindow;
 use Postnl\Sdk\RequestData\V4\Dimensions;
 use Postnl\Sdk\RequestData\V4\InternationalShipment\AssociatedDocument;
 use Postnl\Sdk\RequestData\V4\InternationalShipment\Content;
@@ -248,7 +249,7 @@ class ShipmentService
                 returnWhenNotHome: $shipmentOptionsDTO->getReturnWhenNotHome(),
                 adrLq: $shipmentOptionsDTO->getAdrLq(),
                 registered: $shipmentOptionsDTO->getRegistered(),
-                deliveryWindow: new \Postnl\Sdk\RequestData\V4\DeliveryWindow(
+                deliveryWindow: new PostnlDeliveryWindow(
                     service: match ($shipmentOptionsDTO->getDeliveryWindow()) {
                         default => null,
                         DeliveryWindow::Evening => DeliveryWindowService::Evening,

@@ -24,7 +24,6 @@ use Psr\Log\NullLogger;
 
 class TimeframeService
 {
-
     public function __construct(
         protected Client $client,
         protected LoggerInterface $logger = new NullLogger(),
