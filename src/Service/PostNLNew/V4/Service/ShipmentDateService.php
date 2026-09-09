@@ -18,38 +18,31 @@ class ShipmentDateService
         ShipmentDateDTO $shipmentDateDTO,
     ): void
     {
-        $this->hydrateHandoverDate($shipmentDateDTO);
-
         if (!$shipmentDateDTO->getDeliveryDate() instanceof \DateTimeInterface) {
             $this->hydrateDeliveryDate($shipmentDateDTO);
         }
+
+        $this->hydrateHandoverDate($shipmentDateDTO);
     }
 
     public function hydrateDeliveryDate(ShipmentDateDTO $shipmentDateDTO): void
     {
-        $handoverDate = $shipmentDateDTO->getHandoverDate() ?? $this->calculateHandoverDateBasedOnNow($shipmentDateDTO);
-        $shipmentDateDTO->setDeliveryDate($handoverDate?->modify('+1 day'));
+        $shipmentDateDTO->setDeliveryDate($this->calculateDeliveryDate($shipmentDateDTO));
     }
 
     public function hydrateHandoverDate(ShipmentDateDTO $shipmentDateDTO): void
     {
-        $shipmentDateDTO->setHandoverDate(match($shipmentDateDTO->getDeliveryDate() instanceof \DateTimeInterface) {
-            true => $this->calculateHandoverDateBasedOnDeliveryDate($shipmentDateDTO),
-            false => $this->calculateHandoverDateBasedOnNow($shipmentDateDTO),
-        });
+        $shipmentDateDTO->setHandoverDate(
+            $shipmentDateDTO->getDeliveryDate()?->modify('-1 day')->setTime(0, 0, 0)
+        );
     }
 
-    protected function calculateHandoverDateBasedOnDeliveryDate(ShipmentDateDTO $shipmentDateDTO): \DateTime|\DateTimeImmutable|null
-    {
-        return $shipmentDateDTO->getDeliveryDate()?->modify('-1 day')->setTime(0, 0, 0);
-    }
-
-    protected function calculateHandoverDateBasedOnNow(ShipmentDateDTO $shipmentDateDTO): \DateTime|\DateTimeImmutable|null
+    protected function calculateDeliveryDate(ShipmentDateDTO $shipmentDateDTO): \DateTime|\DateTimeImmutable|null
     {
         $delay = $shipmentDateDTO->getHandoverDelayInDays();
 
         /*
-         * Reconstructed from the v2 API output (see the generated "v2 dates.json").
+         * Reconstructed from the v2 API output.
          *
          * PostNL delivers the parcel the day after it has been handed over. Therefore the possible
          * delivery days are derived from the configured handover days: every handover day "w" results
@@ -78,11 +71,11 @@ class ShipmentDateService
         $now = \DateTimeImmutable::createFromInterface($shipmentDateDTO->getNow())->setTime(0, 0, 0);
 
         /*
-         * Build the ordered list of handover dates (the day before each possible delivery date).
+         * Build the ordered list of delivery dates.
          * A Monday delivery bridges the weekend and therefore covers two consecutive handover-delay
          * steps, whereas every other delivery day covers a single step.
          */
-        $handoverDates = [];
+        $deliveryDates = [];
         for ($offset = $startOffset; $offset <= $maxOffset; $offset++) {
             $deliveryDate = $now->modify(sprintf('+%d day', $offset));
             $weekday = (int)$deliveryDate->format('N');
@@ -91,18 +84,17 @@ class ShipmentDateService
                 continue;
             }
 
-            $handoverDate = $deliveryDate->modify('-1 day');
             $steps = $weekday === 1 ? 2 : 1;
             for ($step = 0; $step < $steps; $step++) {
-                $handoverDates[] = $handoverDate;
+                $deliveryDates[] = $deliveryDate;
             }
         }
 
-        if ($delay < 0 || $delay >= count($handoverDates)) {
+        if ($delay < 0 || $delay >= count($deliveryDates)) {
             // The delay pushes the delivery date beyond the two week window.
             return null;
         }
 
-        return $handoverDates[$delay];
+        return $deliveryDates[$delay];
     }
 }
