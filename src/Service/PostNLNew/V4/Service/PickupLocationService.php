@@ -6,29 +6,33 @@ namespace PostNL\Shopware6\Service\PostNLNew\V4\Service;
 
 use Postnl\Sdk\Client\Client;
 use Postnl\Sdk\Enums\Payload\Country;
-use Postnl\Sdk\Enums\Payload\PickUpLocationType;
+use Postnl\Sdk\Enums\Payload\PickUpLocationType as PostnlPickUpLocationType;
 use Postnl\Sdk\RequestData\V4\Address;
 use Postnl\Sdk\Service\PickupLocations\Request\PickUpNearAddressRequestInterface;
-use Postnl\Sdk\Service\PickupLocations\Response\Location\PickupLocation;
 use Postnl\Sdk\Service\PickupLocations\Response\PickUpLocationsResponseInterface;
 use Postnl\Sdk\Service\PickupLocations\V4\Request\PickUpNearAddressRequest;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request\AddressDTO;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request\ShipmentDateDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Response\PickupLocationCollection;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Response\PickupLocationDTO;
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Response\SustainabilityDTO;
+use PostNL\Shopware6\Service\PostNLNew\Common\Enum\PickupLocationType;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
 class PickupLocationService
 {
     public function __construct(
-        protected Client $client,
+        protected Client          $client,
         protected LoggerInterface $logger = new NullLogger(),
     ) {}
 
     public function getPickupLocations(
         AddressDTO $recipientAddressDTO,
+        ShipmentDateDTO $shipmentDateDTO,
     ): PickupLocationCollection
     {
-        $request = $this->buildRequest($recipientAddressDTO);
+        $request = $this->buildRequest($recipientAddressDTO, $shipmentDateDTO);
         $response = $this->client->pickupLocations()->nearAddress($request);
 
         return $this->transformResponse($response);
@@ -36,6 +40,7 @@ class PickupLocationService
 
     public function buildRequest(
         AddressDTO $recipientAddressDTO,
+        ShipmentDateDTO $shipmentDateDTO,
     ): PickUpNearAddressRequestInterface
     {
         return new PickUpNearAddressRequest(
@@ -44,8 +49,8 @@ class PickupLocationService
                 countryIso: Country::fromValue($recipientAddressDTO->getCountryIso()),
                 postalCode: $recipientAddressDTO->getPostalCode(),
             ),
-            locationType: PickUpLocationType::ParcelLocker,
-            pickupDate: (new \DateTimeImmutable())->format('Y-m-d'),
+//            locationType: PostnlPickUpLocationType::ParcelLocker,
+            pickupDate: $shipmentDateDTO->getDeliveryDate()->format('Y-m-d'),
         );
     }
 
@@ -53,18 +58,41 @@ class PickupLocationService
         PickUpLocationsResponseInterface $response,
     ): PickupLocationCollection
     {
-        dd(array_map(
-            fn(PickupLocation $location) => sprintf(
-                "%s %s %s%s %s %s",
-                $location->name,
-                $location->address->street,
-                $location->address->houseNumber,
-                $location->address->houseNumberAddition,
-                $location->address->postalCode,
-                $location->address->city,
-            ),
-            $response->locations()->all()
-        ));
-        return new PickupLocationCollection();
+        $locations = new PickupLocationCollection();
+
+        foreach ($response->locations() as $pickupLocation) {
+            $location = new PickupLocationDTO(
+                id: $pickupLocation->pickupLocationId,
+                name: $pickupLocation->name ?? '',
+                locationType: match ($pickupLocation->locationType) {
+                    PostnlPickUpLocationType::ParcelLocker->value => PickupLocationType::ParcelLocker,
+                    default => PickupLocationType::Retail,
+                },
+                address: new AddressDTO(
+                    countryIso: $pickupLocation->address->countryIso->value,
+                    postalCode: $pickupLocation->address->postalCode,
+                    street: $pickupLocation->address->street,
+                    houseNumber: $pickupLocation->address->houseNumber,
+                    houseNumberAddition: match ($pickupLocation->locationType) {
+                        PostnlPickUpLocationType::ParcelLocker->value => null,
+                        default => $pickupLocation->address->houseNumberAddition,
+                    },
+                    city: $pickupLocation->address->city,
+                    companyName: $pickupLocation->address->companyName,
+                    departmentName: $pickupLocation->address->departmentName,
+                ),
+                distance: $pickupLocation->distance,
+                latitude: $pickupLocation->coordinates->latitude,
+                longitude: $pickupLocation->coordinates->longitude,
+                sustainability: new SustainabilityDTO(
+                    code: $pickupLocation->sustainability->code,
+                    description: $pickupLocation->sustainability->description,
+                )
+            );
+
+            $locations->add($location);
+        }
+
+        return $locations;
     }
 }

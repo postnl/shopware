@@ -100,12 +100,15 @@ class Client implements ClientInterface
         );
     }
 
-    public function getPickupLocations(AddressDTO $recipientAddressDTO): PickupLocationCollection
+    public function getPickupLocations(
+        AddressDTO $recipientAddressDTO,
+        ShipmentDateDTO $shipmentDateDTO,
+    ): PickupLocationCollection
     {
         if (!$this->pickupLocationService instanceof PickupLocationService) {
             $this->pickupLocationService = new PickupLocationService($this->client, $this->logger);
         }
 
-        return $this->pickupLocationService->getPickupLocations($recipientAddressDTO);
+        return $this->pickupLocationService->getPickupLocations($recipientAddressDTO, $shipmentDateDTO);
     }
 }

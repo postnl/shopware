@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace PostNL\Shopware6\Service\PostNLNew\Common\DTO\Response;
 
-class PickupLocationCollection
-{
+use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Collection;
 
+class PickupLocationCollection extends Collection
+{
+    protected function getExpectedClass(): ?string
+    {
+        return PickupLocationDTO::class;
+    }
 }

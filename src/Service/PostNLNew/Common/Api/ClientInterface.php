@@ -46,5 +46,6 @@ interface ClientInterface
 
     public function getPickupLocations(
         AddressDTO $recipientAddressDTO,
+        ShipmentDateDTO $shipmentDateDTO,
     ): PickupLocationCollection;
 }
