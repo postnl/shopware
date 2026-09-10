@@ -1,0 +1,110 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request;
+
+class AddressDTO
+{
+    public function __construct(
+        protected string  $countryIso,
+        protected ?string $postalCode = null,
+        protected ?string $street = null,
+        protected ?string $houseNumber = null,
+        protected ?string $houseNumberAddition = null,
+        protected ?string $fullAddress = null,
+        protected ?string $city = null,
+        protected ?string $companyName = null,
+        protected ?string $departmentName = null,
+    ) {}
+
+    public function getCountryIso(): string
+    {
+        return $this->countryIso;
+    }
+
+    public function setCountryIso(string $countryIso): void
+    {
+        $this->countryIso = $countryIso;
+    }
+
+    public function getPostalCode(): ?string
+    {
+        return $this->postalCode;
+    }
+
+    public function setPostalCode(?string $postalCode): void
+    {
+        $this->postalCode = $postalCode;
+    }
+
+    public function getStreet(): ?string
+    {
+        return $this->street;
+    }
+
+    public function setStreet(?string $street): void
+    {
+        $this->street = $street;
+    }
+
+    public function getHouseNumber(): ?string
+    {
+        return $this->houseNumber;
+    }
+
+    public function setHouseNumber(?string $houseNumber): void
+    {
+        $this->houseNumber = $houseNumber;
+    }
+
+    public function getHouseNumberAddition(): ?string
+    {
+        return $this->houseNumberAddition;
+    }
+
+    public function setHouseNumberAddition(?string $houseNumberAddition): void
+    {
+        $this->houseNumberAddition = $houseNumberAddition;
+    }
+
+    public function getFullAddress(): ?string
+    {
+        return $this->fullAddress;
+    }
+
+    public function setFullAddress(?string $fullAddress): void
+    {
+        $this->fullAddress = $fullAddress;
+    }
+
+    public function getCity(): ?string
+    {
+        return $this->city;
+    }
+
+    public function setCity(?string $city): void
+    {
+        $this->city = $city;
+    }
+
+    public function getCompanyName(): ?string
+    {
+        return $this->companyName;
+    }
+
+    public function setCompanyName(?string $companyName): void
+    {
+        $this->companyName = $companyName;
+    }
+
+    public function getDepartmentName(): ?string
+    {
+        return $this->departmentName;
+    }
+
+    public function setDepartmentName(?string $departmentName): void
+    {
+        $this->departmentName = $departmentName;
+    }
+}

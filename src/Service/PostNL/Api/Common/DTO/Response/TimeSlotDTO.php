@@ -1,0 +1,49 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response;
+
+use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\DeliveryWindow;
+
+class TimeSlotDTO
+{
+    public function __construct(
+        protected ?\DateTimeInterface $from = null,
+        protected ?\DateTimeInterface $until = null,
+        protected DeliveryWindow $deliveryWindow,
+        protected bool $isAvailable = false,
+        protected ?string $unavailableReason = null,
+        protected ?SustainabilityDTO $sustainability = null,
+    ) {}
+
+    public function getFrom(): \DateTimeInterface|null
+    {
+        return $this->from;
+    }
+
+    public function getUntil(): \DateTimeInterface|null
+    {
+        return $this->until;
+    }
+
+    public function isAvailable(): bool
+    {
+        return $this->isAvailable;
+    }
+
+    public function getUnavailableReason(): ?string
+    {
+        return $this->unavailableReason;
+    }
+
+    public function getDeliveryWindow(): DeliveryWindow
+    {
+        return $this->deliveryWindow;
+    }
+
+    public function getSustainability(): ?SustainabilityDTO
+    {
+        return $this->sustainability;
+    }
+}

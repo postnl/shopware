@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request;
+
+use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\AgeCheck;
+use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\ConfirmationType;
+use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\DeliveryWindow;
+
+class ShipmentOptionsDTO
+{
+    public function __construct(
+        protected string            $productCode,
+        protected ?bool             $statedAddressOnly = null,
+        protected ?bool             $returnWhenNotHome = null,
+        protected ?bool             $adrLq = null,
+        protected ?bool             $registered = null,
+        protected ?DeliveryWindow   $deliveryWindow = null,
+        protected ?AgeCheck         $ageCheck = null,
+        protected ?ConfirmationType $confirmation = null,
+        protected ?float            $insuredValue = null,
+    ) {}
+
+    public function getProductCode(): string
+    {
+        return $this->productCode;
+    }
+
+    public function getStatedAddressOnly(): ?bool
+    {
+        return $this->statedAddressOnly;
+    }
+
+    public function getReturnWhenNotHome(): ?bool
+    {
+        return $this->returnWhenNotHome;
+    }
+
+    public function getAdrLq(): ?bool
+    {
+        return $this->adrLq;
+    }
+
+    public function getRegistered(): ?bool
+    {
+        return $this->registered;
+    }
+
+    public function getDeliveryWindow(): ?DeliveryWindow
+    {
+        return $this->deliveryWindow;
+    }
+
+    public function getAgeCheck(): ?AgeCheck
+    {
+        return $this->ageCheck;
+    }
+
+    public function getConfirmation(): ?ConfirmationType
+    {
+        return $this->confirmation;
+    }
+
+    public function getInsuredValue(): ?float
+    {
+        return $this->insuredValue;
+    }
+}
