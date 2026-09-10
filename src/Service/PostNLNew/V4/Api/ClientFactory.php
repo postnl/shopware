@@ -7,7 +7,7 @@ namespace PostNL\Shopware6\Service\PostNLNew\V4\Api;
 use Postnl\Sdk\Client\Postnl;
 use Postnl\Sdk\Enums\LoggerLevel;
 use PostNL\Shopware6\Service\PostNL\VersionProvider;
-use PostNL\Shopware6\Service\PostNLNew\Common\Api\ClientFactoryInterface;
+use PostNL\Shopware6\Service\PostNLNew\Common\Client\ClientFactoryInterface;
 use PostNL\Shopware6\Service\Shopware\ConfigService;
 use PostNL\Shopware6\Struct\Config\CustomerDataStruct;
 use Psr\Log\LoggerInterface;

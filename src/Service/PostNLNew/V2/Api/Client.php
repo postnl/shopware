@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace PostNL\Shopware6\Service\PostNLNew\V2\Api;
 
 use Firstred\PostNL\PostNL;
-use PostNL\Shopware6\Service\PostNLNew\Common\Api\ClientInterface;
+use PostNL\Shopware6\Service\PostNLNew\Common\Client\ClientInterface;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request\AddressDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request\ContactDTO;
 use PostNL\Shopware6\Service\PostNLNew\Common\DTO\Request\InternationalShipmentDTO;

@@ -11,7 +11,7 @@ use PostNL\Shopware6\Component\PostNL\PostNL;
 use PostNL\Shopware6\Exception\PostNL\ClientCreationException;
 use PostNL\Shopware6\Service\Memo\StringHelper;
 use PostNL\Shopware6\Service\PostNL\VersionProvider;
-use PostNL\Shopware6\Service\PostNLNew\Common\Api\ClientFactoryInterface;
+use PostNL\Shopware6\Service\PostNLNew\Common\Client\ClientFactoryInterface;
 use PostNL\Shopware6\Service\Shopware\ConfigService;
 use PostNL\Shopware6\Struct\Config\CustomerDataStruct;
 use Psr\Log\LoggerInterface;
