@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace PostNL\Shopware6\Service\PostNLNew\V2\Api;
+namespace PostNL\Shopware6\Service\PostNLNew\V2\Client;
 
 use Firstred\PostNL\Entity\Customer;
 use Firstred\PostNL\Exception\InvalidArgumentException;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace PostNL\Shopware6\Service\PostNLNew\V4\Api;
+namespace PostNL\Shopware6\Service\PostNLNew\V4\Client;
 
 use Postnl\Sdk\Client\Client as PostnlClient;
 use PostNL\Shopware6\Service\PostNLNew\Common\Client\ClientInterface;
