@@ -9,9 +9,12 @@ use Firstred\PostNL\Entity\Response\ResponseLocation;
 use Firstred\PostNL\Exception\InvalidArgumentException;
 use PostNL\Shopware6\Defaults;
 use PostNL\Shopware6\Service\Attribute\Factory\AttributeFactory;
+use PostNL\Shopware6\Service\PostNL\Api\Common\Client\ClientFactoryInterface;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\TimeSlotDTO;
 use PostNL\Shopware6\Service\PostNL\CustomFieldHelper;
 use PostNL\Shopware6\Service\PostNL\Delivery\DeliveryType;
 use PostNL\Shopware6\Service\PostNL\Delivery\Zone\ZoneService;
+use PostNL\Shopware6\Service\PostNL\DTOBuilder;
 use PostNL\Shopware6\Service\PostNL\Factory\ApiFactory;
 use PostNL\Shopware6\Service\PostNL\Product\DefaultProductService;
 use PostNL\Shopware6\Service\Shopware\CartService;
@@ -47,6 +50,8 @@ class ConversionSubscriber implements EventSubscriberInterface
     protected LoggerInterface             $logger;
 
     public function __construct(
+        protected ClientFactoryInterface $clientFactory,
+
         ApiFactory                  $apiFactory,
         AttributeFactory            $attributeFactory,
         ConfigService               $configService,
@@ -82,10 +87,10 @@ class ConversionSubscriber implements EventSubscriberInterface
                 ['addTypeCodeToAddresses', 200],
                 ['addDeliveryTypeData', 100],
                 ['addPickupPointAddress', 100],
-                ['restorePostNLData', 100],
+                ['restorePostNLData', 50],
             ],
             OrderConvertedEvent::class => [
-                ['storePostNLData', 100],
+                ['storePostNLData', 50],
             ],
         ];
     }
@@ -161,81 +166,39 @@ class ConversionSubscriber implements EventSubscriberInterface
 
         $context = $event->getSalesChannelContext();
         $config = $this->configService->getConfiguration($context->getSalesChannelId(), $context->getContext());
-
-        $city = $deliveryAddress->getCity();
-        $countryCode = $deliveryAddress->getCountry()->getIso();
-
-        $customFields = $deliveryAddress->getCustomFields()[Defaults::CUSTOM_FIELDS_KEY] ?? [];
-        $houseNumber = $customFields[Defaults::CUSTOM_FIELDS_HOUSENUMBER_KEY] ?? null;
-        $houseNumberExt = $customFields[Defaults::CUSTOM_FIELDS_HOUSENUMBER_ADDITION_KEY] ?? null;
-        $street = $customFields[Defaults::CUSTOM_FIELDS_STREETNAME_KEY] ?? null;
-
-        $deliveryOptions = $config->getDeliveryOptions();
-        $postalCode = $deliveryAddress->getZipcode();
         $cartExtension = $cart->getExtension(CartService::EXTENSION);
 
-        /** @var ?DateTimeInterface $deliveryDate */
-        $deliveryDate = $cartExtension[Defaults::CUSTOM_FIELDS_DELIVERY_DATE_KEY];
+        /** @var ?TimeSlotDTO $timeSlot */
+        $timeSlot = $cartExtension[Defaults::CUSTOM_FIELDS_TIMEFRAME_KEY];
 
-        if(!$deliveryDate instanceof DateTimeInterface) {
+        if(!$timeSlot instanceof TimeSlotDTO) {
             return;
         }
 
-        $shippingDuration = $config->getShippingDuration();
+        $senderAddress = DTOBuilder::buildAddressDTOFromConfigAddress($config->getSenderAddress());
+        $recipientAddress = DTOBuilder::buildAddressDTOFromAddressEntity($deliveryAddress);
+        $shipmentDates = DTOBuilder::buildShipmentDateDTO($config);
+        $shipmentDates->setDeliveryDate($timeSlot->getFrom());
+
+        $client = $this->clientFactory->createClientForSalesChannel($context->getSalesChannelId(), $context->getContext());
+        $client->hydrateShipmentDates($shipmentDates, $recipientAddress, $senderAddress);
 
         try {
-            $getSentDate = new GetSentDate(
-                null,
-                $city,
-                $countryCode,
-                $houseNumber,
-                $houseNumberExt,
-                $deliveryOptions,
-                $postalCode,
-                $deliveryDate,
-                $street,
-                $shippingDuration,
-            );
-        }
-        catch (InvalidArgumentException $e) {
-            $this->logger->error($e->getMessage(), ['exception' => $e]);
-            return;
-        }
-        $context = $event->getSalesChannelContext();
-
-        //Get data
-        try {
-            $sentDateResponse = $this->deliveryDateService->getSentDate($context, $getSentDate);
-        }
-        catch (\Exception $e) {
-            $this->logger->error($e->getMessage(), ['exception' => $e]);
-            return;
-        }
-
-        $sentDateTime = $sentDateResponse->getSentDate();
-
-        if (!$sentDateTime instanceof DateTimeInterface) {
-            //$this->logger->error('Sent date time is not a DateTimeInterface', ['SentDateTime' => $sentDateTime]);
-            return;
-        }
-
-        try {
-            $cutOffTimeParts = explode(':', $config->getCutOffTime());
+            $cutOffTimeParts = explode(':', $shipmentDates->getCutoffTime());
         }
         catch (\Throwable $e) {
             $cutOffTimeParts = [0, 0];
         }
 
-        $sentDateTime = \DateTime::createFromFormat(DATE_ATOM, $sentDateTime->format(DATE_ATOM));
-        $sentDateTime->setTime(...$cutOffTimeParts);
+        $shipmentDates->setHandoverDate($shipmentDates->getHandoverDate()->setTime(...$cutOffTimeParts));
 
         $convertedCart = $event->getConvertedCart();
 
         CustomFieldHelper::merge(
             $convertedCart,
             [
-                Defaults::CUSTOM_FIELDS_DELIVERY_DATE_KEY => $deliveryDate->format(DATE_ATOM),
-                Defaults::CUSTOM_FIELDS_SENT_DATE_KEY => $sentDateTime->format(DATE_ATOM),
+                Defaults::CUSTOM_FIELDS_DELIVERY_DATE_KEY => $shipmentDates->getDeliveryDate()->format(DATE_ATOM),
+                Defaults::CUSTOM_FIELDS_SENT_DATE_KEY => $shipmentDates->getHandoverDate()->format(DATE_ATOM),
                 Defaults::CUSTOM_FIELDS_TIMEFRAME_KEY => $cartExtension[Defaults::CUSTOM_FIELDS_TIMEFRAME_KEY],
             ]
         );
