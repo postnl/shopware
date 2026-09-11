@@ -10,7 +10,6 @@ class ShipmentItemDTO extends DataTransferObject
 {
     public function __construct(
         protected string  $label,
-        protected string  $sku,
         protected int     $quantity = 1,
         protected int     $weightInGrams = 0,
         protected ?string $hsCode = null,
@@ -26,16 +25,6 @@ class ShipmentItemDTO extends DataTransferObject
     public function setLabel(string $label): void
     {
         $this->label = $label;
-    }
-
-    public function getSku(): string
-    {
-        return $this->sku;
-    }
-
-    public function setSku(string $sku): void
-    {
-        $this->sku = $sku;
     }
 
     public function getQuantity(): int

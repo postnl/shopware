@@ -84,7 +84,7 @@ class CheckoutSubscriber implements EventSubscriberInterface
         $config = $this->configService->getConfiguration($event->getSalesChannelContext()->getSalesChannelId(), $event->getContext());
 
         $shipmentDates = DTOBuilder::buildShipmentDateDTO($config);
-        $senderAddress = DTOBuilder::buildAddressDTOFromConfigAddress($config->getSenderAddress());
+        $senderAddress = DTOBuilder::buildAddressDTOFromSenderAddressConfiguration($config->getSenderAddress());
         $recipientAddress = DTOBuilder::buildAddressDTOFromAddressEntity($address);
 
         $client->hydrateShipmentDates($shipmentDates, $recipientAddress, $senderAddress);
@@ -123,7 +123,7 @@ class CheckoutSubscriber implements EventSubscriberInterface
         $config = $this->configService->getConfiguration($event->getSalesChannelContext()->getSalesChannelId(), $event->getContext());
 
         $shipmentDates = DTOBuilder::buildShipmentDateDTO($config);
-        $senderAddress = DTOBuilder::buildAddressDTOFromConfigAddress($config->getSenderAddress());
+        $senderAddress = DTOBuilder::buildAddressDTOFromSenderAddressConfiguration($config->getSenderAddress());
         $recipientAddress = DTOBuilder::buildAddressDTOFromAddressEntity($address);
 
         $client->hydrateShipmentDates($shipmentDates, $recipientAddress, $senderAddress);

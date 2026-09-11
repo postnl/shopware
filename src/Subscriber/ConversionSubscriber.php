@@ -175,7 +175,7 @@ class ConversionSubscriber implements EventSubscriberInterface
             return;
         }
 
-        $senderAddress = DTOBuilder::buildAddressDTOFromConfigAddress($config->getSenderAddress());
+        $senderAddress = DTOBuilder::buildAddressDTOFromSenderAddressConfiguration($config->getSenderAddress());
         $recipientAddress = DTOBuilder::buildAddressDTOFromAddressEntity($deliveryAddress);
         $shipmentDates = DTOBuilder::buildShipmentDateDTO($config);
         $shipmentDates->setDeliveryDate($timeSlot->getFrom());

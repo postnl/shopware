@@ -2,47 +2,53 @@
 
 namespace PostNL\Shopware6\Service\PostNL;
 
-
 use Firstred\PostNL\Exception\PostNLException;
 use Firstred\PostNL\PostNL;
-use PostNL\Shopware6\Component\PostNL\Entity\Response\ActivateReturnResponse;
-use PostNL\Shopware6\Defaults;
 use PostNL\Shopware6\Service\Attribute\Factory\AttributeFactory;
+use PostNL\Shopware6\Service\PostNL\Api\Common\Client\ClientFactoryInterface;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ContactDTO;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\InternationalShipmentDTO;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentDTO;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentType\PickupPoint;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentType\StandardShipment;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\LabelCollection;
+use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\DeliveryWindow;
+use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\InternationalTrackingType;
+use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\PackageType;
 use PostNL\Shopware6\Service\PostNL\Builder\ShipmentBuilder;
 use PostNL\Shopware6\Service\PostNL\Delivery\DeliveryType;
 use PostNL\Shopware6\Service\PostNL\Delivery\Zone\Zone;
 use PostNL\Shopware6\Service\PostNL\Factory\ApiFactory;
 use PostNL\Shopware6\Service\PostNL\Label\Extractor\LabelExtractorInterface;
-use PostNL\Shopware6\Service\PostNL\Label\Label;
-use PostNL\Shopware6\Service\PostNL\Label\LabelDefaults;
 use PostNL\Shopware6\Service\PostNL\Label\LabelInterface;
-use PostNL\Shopware6\Service\PostNL\Label\MergedLabelResponse;
-use PostNL\Shopware6\Service\PostNL\Label\PrinterFileType;
 use PostNL\Shopware6\Service\PostNL\Product\ProductService;
 use PostNL\Shopware6\Service\Shopware\ConfigService;
 use PostNL\Shopware6\Service\Shopware\DataExtractor\OrderDataExtractor;
 use PostNL\Shopware6\Service\Shopware\OrderService;
 use PostNL\Shopware6\Struct\Attribute\OrderAttributeStruct;
-use PostNL\Shopware6\Struct\Attribute\OrderReturnAttributeStruct;
 use PostNL\Shopware6\Struct\Config\ReturnOptionsStruct;
+use Shopware\Core\Checkout\Document\DocumentEntity;
+use Shopware\Core\Checkout\Document\Renderer\InvoiceRenderer;
+use Shopware\Core\Checkout\Order\Aggregate\OrderLineItem\OrderLineItemEntity;
 use Shopware\Core\Checkout\Order\OrderCollection;
 use Shopware\Core\Checkout\Order\OrderEntity;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\Plugin\Exception\DecorationPatternException;
-use ZipArchive;
 
 class ShipmentService extends AbstractShipmentService
 {
     public function __construct(
-        protected ApiFactory $apiFactory,
-        protected OrderDataExtractor $orderDataExtractor,
-        protected OrderService $orderService,
-        protected ConfigService $configService,
-        LabelService $labelService,
-        protected ShipmentBuilder $shipmentBuilder,
+        protected ClientFactoryInterface  $clientFactory,
+
+        protected ApiFactory              $apiFactory,
+        protected OrderDataExtractor      $orderDataExtractor,
+        protected OrderService            $orderService,
+        protected ConfigService           $configService,
+        LabelService                      $labelService,
+        protected ShipmentBuilder         $shipmentBuilder,
         protected LabelExtractorInterface $labelExtractor,
-        protected AttributeFactory $attributeFactory,
-        protected ProductService $productService
+        protected AttributeFactory        $attributeFactory,
+        protected ProductService          $productService
     )
     {
         parent::__construct($labelService);
@@ -57,158 +63,11 @@ class ShipmentService extends AbstractShipmentService
      * @param OrderCollection $orders
      * @param Context         $context
      * @return array<string, string>
-     * @throws PostNLException
-     * @throws \Firstred\PostNL\Exception\CifDownException
-     * @throws \Firstred\PostNL\Exception\CifException
-     * @throws \Firstred\PostNL\Exception\HttpClientException
-     * @throws \Firstred\PostNL\Exception\InvalidBarcodeException
-     * @throws \Firstred\PostNL\Exception\InvalidConfigurationException
-     * @throws \Firstred\PostNL\Exception\ResponseException
+     * @deprecated Generating barcodes is no longer supported as V4 can only generate domestic labels. Rely on automatic generation by the API for barcodes.
      */
     public function generateBarcodesForOrders(OrderCollection $orders, Context $context): array
     {
-        $barCodesAssigned = [];
-
-        // Yes, this should be getSalesChannelIds.
-        foreach (array_unique(array_values($orders->getSalesChannelIs())) as $salesChannelId) {
-            $apiClient = $this->apiFactory->createClientForSalesChannel($salesChannelId, $context);
-
-            $salesChannelOrders = $orders->filterBySalesChannelId($salesChannelId);
-
-            $regularOrders = $salesChannelOrders->filter(function (OrderEntity $order) {
-                return !in_array($order->getCustomFields()[Defaults::CUSTOM_FIELDS_KEY]['productId'] ?? '', [
-                    Defaults::PRODUCT_MAILBOX_NL_EU_6440,
-                    Defaults::PRODUCT_MAILBOX_NL_EU_6972,
-                    Defaults::PRODUCT_PARCEL_NL_EU_6405,
-                    Defaults::PRODUCT_PARCEL_NL_EU_6350,
-                    Defaults::PRODUCT_PARCEL_NL_EU_6906,
-                    Defaults::PRODUCT_MAILBOX_NL_GLOBAL_6440,
-                    Defaults::PRODUCT_MAILBOX_NL_GLOBAL_6972,
-                    Defaults::PRODUCT_PARCEL_NL_GLOBAL_6405,
-                    Defaults::PRODUCT_PARCEL_NL_GLOBAL_6350,
-                    Defaults::PRODUCT_PARCEL_NL_GLOBAL_6906,
-                ]);
-            });
-
-            $specialOrders = $salesChannelOrders->filter(function (OrderEntity $order) {
-                return in_array($order->getCustomFields()[Defaults::CUSTOM_FIELDS_KEY]['productId'] ?? '', [
-                    Defaults::PRODUCT_MAILBOX_NL_EU_6440,
-                    Defaults::PRODUCT_MAILBOX_NL_EU_6972,
-                    Defaults::PRODUCT_PARCEL_NL_EU_6405,
-                    Defaults::PRODUCT_PARCEL_NL_EU_6350,
-                    Defaults::PRODUCT_PARCEL_NL_EU_6906,
-                    Defaults::PRODUCT_MAILBOX_NL_GLOBAL_6440,
-                    Defaults::PRODUCT_MAILBOX_NL_GLOBAL_6972,
-                    Defaults::PRODUCT_PARCEL_NL_GLOBAL_6405,
-                    Defaults::PRODUCT_PARCEL_NL_GLOBAL_6350,
-                    Defaults::PRODUCT_PARCEL_NL_GLOBAL_6906,
-                ]);
-            });
-
-            $barCodesAssigned = array_merge(
-                $barCodesAssigned,
-                $this->generateRegularBarcodes($regularOrders, $apiClient, $context),
-                $this->generateSpecialBarcodes($specialOrders, $apiClient, $context),
-            );
-        }
-
-        return $barCodesAssigned;
-    }
-
-    protected function generateRegularBarcodes(OrderCollection $orders, PostNL $apiClient, Context $context): array
-    {
-        $barCodesAssigned = [];
-
-        $isoCodes = $orders->map(function (OrderEntity $order) {
-            return $this->orderDataExtractor->extractDeliveryCountry($order)->getIso();
-        });
-
-        $barCodes = $apiClient->generateBarcodesByCountryCodes(array_count_values($isoCodes));
-
-        foreach ($orders as $order) {
-            $iso = $this->orderDataExtractor->extractDeliveryCountry($order)->getIso();
-            $barCode = array_pop($barCodes[$iso]);
-
-            $barCodesAssigned[$order->getId()] = $barCode;
-
-            $this->orderService->updateOrderCustomFields($order->getId(), ['barCode' => $barCode], $context);
-            $this->orderService->storeTrackingCode($order->getId(), $barCode, $context);
-        }
-
-        return $barCodesAssigned;
-    }
-
-    protected function generateSpecialBarcodes(OrderCollection $orders, PostNL $apiClient, Context $context): array
-    {
-        $barCodesAssigned = [];
-
-        foreach ($orders as $order) {
-            $productId = $order->getCustomFields()[Defaults::CUSTOM_FIELDS_KEY]['productId'] ?? '';
-
-            if (empty($productId)) {
-                continue;
-            }
-
-            switch ($productId) {
-                default:
-                    $type = null;
-                    break;
-                case Defaults::PRODUCT_MAILBOX_NL_EU_6440:
-                case Defaults::PRODUCT_MAILBOX_NL_GLOBAL_6440:
-                case Defaults::PRODUCT_PARCEL_NL_EU_6405:
-                case Defaults::PRODUCT_PARCEL_NL_GLOBAL_6405:
-                    $type = 'UE';
-                    break;
-                case Defaults::PRODUCT_MAILBOX_NL_EU_6972:
-                case Defaults::PRODUCT_PARCEL_NL_EU_6350:
-                case Defaults::PRODUCT_MAILBOX_NL_GLOBAL_6972:
-                case Defaults::PRODUCT_PARCEL_NL_GLOBAL_6350:
-                    $type = 'LA';
-                    break;
-                case Defaults::PRODUCT_PARCEL_NL_EU_6906:
-                case Defaults::PRODUCT_PARCEL_NL_GLOBAL_6906:
-                    $type = 'RI';
-                    break;
-            }
-
-            $barCode = $apiClient->generateBarcode($type);
-
-            $barCodesAssigned[$order->getId()] = $barCode;
-
-            $this->orderService->updateOrderCustomFields($order->getId(), ['barCode' => $barCode], $context);
-            $this->orderService->storeTrackingCode($order->getId(), $barCode, $context);
-        }
-
-        return $barCodesAssigned;
-    }
-
-    // Todo: Remove reliance on ActivateReturnResponse.
-    public function activateReturnLabels(OrderEntity $order, Context $context): ActivateReturnResponse
-    {
-        /** @var OrderAttributeStruct $orderAttributes */
-        $orderAttributes = $this->attributeFactory->createFromEntity($order, $context);
-
-        if(empty($orderAttributes->getBarCode())) {
-            return new ActivateReturnResponse([], []);
-        }
-
-        $apiClient = $this->apiFactory->createClientForSalesChannel($order->getSalesChannelId(), $context);
-
-        $activateResponse = $apiClient->activateReturn($orderAttributes->getBarCode());
-
-        if(in_array($orderAttributes->getBarCode(), $activateResponse->getSuccessfulBarcodes())) {
-            $this->orderService->updateOrderCustomFields(
-                $order->getId(),
-                [
-                    'returnOptions' => [
-                        ReturnOptionsStruct::T_SHIPMENT_AND_RETURN => true
-                    ]
-                ],
-                $context
-            );
-        }
-
-        return $activateResponse;
+        return [];
     }
 
     /**
@@ -240,7 +99,7 @@ class ShipmentService extends AbstractShipmentService
         $orderAttributes = $this->attributeFactory->createFromEntity($order, $context);
         $product = $this->productService->getProduct($orderAttributes->getProductId(), $context);
 
-        if($product->getDeliveryType() === DeliveryType::MAILBOX) {
+        if ($product->getDeliveryType() === DeliveryType::MAILBOX) {
             // Mailbox always needs to be confirmed, regardless of what has been selected.
             $confirm = true;
         }
@@ -269,66 +128,22 @@ class ShipmentService extends AbstractShipmentService
      */
     public function shipOrders(OrderCollection $orders, bool $confirm, Context $context): LabelInterface
     {
-        $config = $this->configService->getConfiguration(null, $context);
-
-        /* Does not work yet, isn't needed yet, and when it is it should be moved to the foreach
-        $printerType = PrinterFileType::getPrefixForConfigFiletype($config->getPrinterFile());
-        if ($printerType != PrinterFileType::PDFPrefix) {
-            $printerType .= " " . $config->getPrinterDPI();
-        }
-        */
-        $printerType = 'GraphicFile|PDF';
-
-        $pdfLabelFormat = $config->getPrinterFormat() === 'a4' ? LabelDefaults::LABEL_FORMAT_A4 : LabelDefaults::LABEL_FORMAT_A6;
-
-        /** @var LabelInterface[] $labels */
-        $labels = [];
+        $labels = new LabelCollection();
 
         // Yes, this should be getSalesChannelIds.
         foreach (array_unique(array_values($orders->getSalesChannelIs())) as $salesChannelId) {
-            $apiClient = $this->apiFactory->createClientForSalesChannel($salesChannelId, $context);
-
             $salesChannelOrders = $orders->filterBySalesChannelId($salesChannelId);
 
-            //Separate the order if mailbox or not
-            $mailBoxOrders = [];
-            $nonMailBoxOrders = [];
-
             foreach ($salesChannelOrders as $salesChannelOrder) {
-                /** @var OrderAttributeStruct $orderAttributes */
-                $orderAttributes = $this->attributeFactory->createFromEntity($salesChannelOrder, $context);
-                $product = $this->productService->getProduct($orderAttributes->getProductId(), $context);
-
-                if ($product->getDestinationZone() === Zone::GLOBAL) {
-                    $pdfLabelFormat = LabelDefaults::LABEL_FORMAT_A4;
-                }
-
-                if ($product->getDeliveryType() === DeliveryType::MAILBOX) {
-                    $mailBoxOrders[] = $salesChannelOrder;
-                } else {
-                    $nonMailBoxOrders[] = $salesChannelOrder;
-                }
-            }
-
-            //Create the mailbox labels that always need to be confirmed
-            if (!empty($mailBoxOrders)) {
-                $labels = array_merge($labels, $this->createLabelsForOrders(
-                    new OrderCollection($mailBoxOrders),
-                    $apiClient,
-                    $printerType,
-                    true,
-                    $context
-                ));
-            }
-            //Create the other labels confirmed on preference
-            if (!empty($nonMailBoxOrders)) {
-                $labels = array_merge($labels, $this->createLabelsForOrders(
-                    new OrderCollection($nonMailBoxOrders),
-                    $apiClient,
-                    $printerType,
+                $response = $this->createLabelsForOrderNew(
+                    $salesChannelOrder,
                     $confirm,
                     $context
-                ));
+                );
+
+                foreach ($response as $label) {
+                    $labels->add($label);
+                }
             }
         }
 
@@ -378,5 +193,97 @@ class ShipmentService extends AbstractShipmentService
         }
 
         return $labels;
+    }
+
+    private function createLabelsForOrderNew(
+        OrderEntity $order,
+        bool        $confirm,
+        Context     $context
+    ): LabelCollection
+    {
+        $client = $this->clientFactory->createClientForSalesChannel($order->getSalesChannelId(), $context);
+
+        $config = $this->configService->getConfiguration($order->getSalesChannelId(), $context);
+
+        /** @var OrderAttributeStruct $orderAttributes */
+        $orderAttributes = $this->attributeFactory->createFromEntity($order, $context);
+        $product = $this->productService->getProduct($orderAttributes->getProductId(), $context);
+
+        if ($product->getDeliveryType() === DeliveryType::MAILBOX) {
+            $confirm = true;
+        }
+
+        $senderAddress = DTOBuilder::buildAddressDTOFromSenderAddressConfiguration($config->getSenderAddress());
+        $recipientAddress = DTOBuilder::buildAddressDTOFromAddressEntity($order->getPrimaryOrderDelivery()->getShippingOrderAddress());
+        $contact = new ContactDTO(
+            firstName: $order->getPrimaryOrderDelivery()->getShippingOrderAddress()->getFirstName(),
+            lastName: $order->getPrimaryOrderDelivery()->getShippingOrderAddress()->getLastName(),
+            email: $order->getOrderCustomer()->getEmail(),
+            phone: $order->getPrimaryOrderDelivery()->getShippingOrderAddress()->getPhoneNumber(),
+        );
+        $labelSettings = DTOBuilder::buildLabelSettingsDTO($config);
+        $shipmentDates = DTOBuilder::buildShipmentDateDTO($config);
+
+        $client->hydrateShipmentDates($shipmentDates, $recipientAddress, $senderAddress);
+
+        $shipment = new ShipmentDTO(
+            shipmentType: match ($product->getDeliveryType()) {
+                DeliveryType::PICKUP => new PickupPoint((string)$orderAttributes->getPickupPointLocationCode()),
+                default => new StandardShipment(),
+            },
+            packageType: match ($product->getDeliveryType()) {
+                DeliveryType::MAILBOX => PackageType::Letter,
+                default => PackageType::Package,
+            },
+            action: ShipmentDTO::CREATE_LABEL | ($confirm ? ShipmentDTO::PREANNOUNCE : 0),
+            handoverDate: $shipmentDates->getHandoverDate(),
+            deliveryDate: $shipmentDates->getDeliveryDate(),
+            reference: sprintf('Order %s', $order->getOrderNumber()),
+        );
+
+        $shipmentOptions = DTOBuilder::buildShipmentOptions($product);
+        $shipmentOptions->setDeliveryWindow(DeliveryWindow::from($orderAttributes->getTimeframe()['deliveryWindow']));
+
+        if ($product->getInsurance()) {
+            $shipmentOptions->setInsuredValue($order->getAmountTotal());
+        }
+
+        $shipmentItems = $order->getLineItems()->map(fn(OrderLineItemEntity $item) => DTOBuilder::buildShipmentItemDTO($item, $config));
+
+        $internationalShipment = match ($product->getDestinationZone()) {
+            Zone::GLOBAL, Zone::EU => new InternationalShipmentDTO(
+                trackingType: match (true) {
+                    $product->getInsurancePlus() => InternationalTrackingType::InsuredPlus,
+                    $product->getInsurance() => InternationalTrackingType::Insured,
+                    default => InternationalTrackingType::TrackTrace,
+                },
+                currency: $order->getCurrency()->getIsoCode(),
+                documentNumber: $order
+                                    ->getDocuments()
+                                    ?->filter(fn(DocumentEntity $document) => $document->getDocumentType()->getTechnicalName() === InvoiceRenderer::TYPE)
+                                    ->last()
+                                    ?->getConfig()['documentNumber']
+                ?? $order->getOrderNumber(),
+            ),
+            default => null,
+        };
+
+        /** Getting errors that didn't show up during testing, disabled for now. */
+        $returnOptions = match($config->getReturnOptions()->getType()) {
+//            ReturnOptionsStruct::T_LABEL_IN_THE_BOX => DTOBuilder::buildReturnOptionsDTO($config),
+            default => null,
+        };
+
+        return $client->createShipment(
+            shipmentDTO: $shipment,
+            senderAddressDTO: $senderAddress,
+            recipientAddressDTO: $recipientAddress,
+            contactDTO: $contact,
+            shipmentOptionsDTO: $shipmentOptions,
+            shipmentItemDTOs: $shipmentItems,
+            labelSettingsDTO: $labelSettings,
+            internationalShipmentDTO: $internationalShipment,
+            returnOptionsDTO: $returnOptions,
+        );
     }
 }
