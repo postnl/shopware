@@ -12,7 +12,7 @@ use Postnl\Sdk\Enums\Payload\Currency;
 use Postnl\Sdk\Enums\Payload\DeliveryConfirmation;
 use Postnl\Sdk\Enums\Payload\DeliveryWindowGuaranteed;
 use Postnl\Sdk\Enums\Payload\DeliveryWindowService;
-use Postnl\Sdk\Enums\Payload\LabelOutputType;
+use Postnl\Sdk\Enums\Payload\LabelOutputType as PostnlLabelOutputType;
 use Postnl\Sdk\Enums\Payload\LabelPageOrientation;
 use Postnl\Sdk\Enums\Payload\LabelResolution as PostnlLabelResolution;
 use Postnl\Sdk\Enums\Payload\MinimalAgeCheck;
@@ -51,7 +51,7 @@ use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\DeliveryWindow;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\InternationalTrackingType;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelOrientation;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelResolution;
-use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelType;
+use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelOutputType;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\PackageType;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\TransactionCode;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\Zone;
@@ -197,11 +197,11 @@ class ShipmentService
         $request->labelSettings(
             new LabelSettings(
                 outputType: match ($labelSettingsDTO->getLabelType()) {
-                    default => LabelOutputType::PDF,
-                    LabelType::ZPL => LabelOutputType::ZPL,
-                    LabelType::JPG => LabelOutputType::JPG,
-                    LabelType::GIF => LabelOutputType::GIF,
-                    LabelType::PNG => LabelOutputType::PNG,
+                    default => PostnlLabelOutputType::PDF,
+                    LabelOutputType::ZPL => PostnlLabelOutputType::ZPL,
+                    LabelOutputType::JPG => PostnlLabelOutputType::JPG,
+                    LabelOutputType::GIF => PostnlLabelOutputType::GIF,
+                    LabelOutputType::PNG => PostnlLabelOutputType::PNG,
                 },
                 resolution: match ($labelSettingsDTO->getLabelResolution()) {
                     default => null,

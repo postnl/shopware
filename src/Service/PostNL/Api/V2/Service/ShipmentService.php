@@ -27,7 +27,7 @@ use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentType\PickupPo
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\DeliveryWindow;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\InternationalTrackingType;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelResolution;
-use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelType;
+use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelOutputType;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\TransactionCode;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\Zone;
 use PostNL\Shopware6\Service\PostNL\Api\V2\Enum\PrinterType;
@@ -234,9 +234,9 @@ class ShipmentService
     protected function getPrinterType(LabelSettingsDTO $labelSettingsDTO): string
     {
         $printerType = match ($labelSettingsDTO->getLabelType()) {
-            LabelType::GIF => PrinterType::GIF,
-            LabelType::JPG => PrinterType::JPG,
-            LabelType::ZPL => PrinterType::ZPL,
+            LabelOutputType::GIF => PrinterType::GIF,
+            LabelOutputType::JPG => PrinterType::JPG,
+            LabelOutputType::ZPL => PrinterType::ZPL,
             default => PrinterType::PDF,
         };
 

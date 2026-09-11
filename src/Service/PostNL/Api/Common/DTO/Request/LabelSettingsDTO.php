@@ -8,13 +8,13 @@ use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\DataTransferObject;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelOrientation;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelPosition;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelResolution;
-use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelType;
+use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelOutputType;
 
 class LabelSettingsDTO extends DataTransferObject
 {
     public function __construct(
         protected LabelOrientation $labelOrientation = LabelOrientation::Landscape,
-        protected LabelType        $labelType = LabelType::PDF,
+        protected LabelOutputType  $labelType = LabelOutputType::PDF,
         protected ?LabelResolution $labelResolution = null,
         protected ?LabelPosition   $labelPosition = null,
         protected bool             $mergeLabels = false,
@@ -30,12 +30,12 @@ class LabelSettingsDTO extends DataTransferObject
         $this->labelOrientation = $labelOrientation;
     }
 
-    public function getLabelType(): LabelType
+    public function getLabelType(): LabelOutputType
     {
         return $this->labelType;
     }
 
-    public function setLabelType(LabelType $labelType): void
+    public function setLabelType(LabelOutputType $labelType): void
     {
         $this->labelType = $labelType;
     }
@@ -43,7 +43,7 @@ class LabelSettingsDTO extends DataTransferObject
     public function getLabelResolution(): ?LabelResolution
     {
         return match ($this->labelType) {
-            LabelType::GIF, LabelType::JPG, LabelType::PNG, LabelType::ZPL => $this->labelResolution ?? LabelResolution::DPI_200,
+            LabelOutputType::GIF, LabelOutputType::JPG, LabelOutputType::PNG, LabelOutputType::ZPL => $this->labelResolution ?? LabelResolution::DPI_200,
             default => null,
         };
     }
