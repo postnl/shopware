@@ -11,13 +11,13 @@ use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelType;
 class LabelDTO extends DataTransferObject
 {
     public function __construct(
-        protected string $content,
         protected ?string $barcode = null,
-        protected LabelOutputType $outputType,
-        protected LabelType $labelType,
+        protected ?string $content = null,
+        protected ?LabelOutputType $outputType = null,
+        protected LabelType $labelType = LabelType::Label,
     ) {}
 
-    public function getContent(): string
+    public function getContent(): ?string
     {
         return $this->content;
     }
@@ -27,7 +27,7 @@ class LabelDTO extends DataTransferObject
         return $this->barcode;
     }
 
-    public function getOutputType(): LabelOutputType
+    public function getOutputType(): ?LabelOutputType
     {
         return $this->outputType;
     }

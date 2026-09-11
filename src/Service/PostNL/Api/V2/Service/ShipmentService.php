@@ -12,6 +12,7 @@ use Firstred\PostNL\Entity\Customs;
 use Firstred\PostNL\Entity\Dimension;
 use Firstred\PostNL\Entity\ProductOption;
 use Firstred\PostNL\Entity\Request\GetLocation;
+use Firstred\PostNL\Entity\Response\GenerateLabelResponse;
 use Firstred\PostNL\Entity\Shipment;
 use Firstred\PostNL\PostNL;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\AddressDTO;
@@ -24,10 +25,13 @@ use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentItemDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentOptionsDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentType\PickupPoint;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\LabelCollection;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\LabelDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\DeliveryWindow;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\InternationalTrackingType;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelResolution;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelOutputType;
+use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelType;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\TransactionCode;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\Zone;
 use PostNL\Shopware6\Service\PostNL\Api\V2\Enum\PrinterType;
@@ -54,7 +58,7 @@ class ShipmentService
         LabelSettingsDTO          $labelSettingsDTO = new LabelSettingsDTO(),
         ?InternationalShipmentDTO $internationalShipmentDTO = null,
         ?ReturnOptionsDTO         $returnOptionsDTO = null,
-    ): void
+    ): LabelCollection
     {
         if (!$shipmentDTO->isCreateLabel()) {
             throw new \Exception(
@@ -80,17 +84,9 @@ class ShipmentService
 
         $printerType = $this->getPrinterType($labelSettingsDTO);
 
-        try {
-            $response = $this->client->generateLabel($shipment, $printerType, $shipmentDTO->isPreAnnounce());
+        $response = $this->client->generateLabel($shipment, $printerType, $shipmentDTO->isPreAnnounce());
 
-            foreach ($response->getResponseShipments() as $responseItem) {
-                dump($responseItem->getBarcode(), $responseItem->getLabels());
-            }
-        }
-        catch (\Throwable $e) {
-            dd($e);
-        }
-        dd();
+        return $this->transformResponse($response, $returnOptionsDTO);
     }
 
     protected function buildShipment(
@@ -357,5 +353,42 @@ class ShipmentService
                 },
             ]
         );
+    }
+
+    protected function transformResponse(
+        GenerateLabelResponse $response,
+        ?ReturnOptionsDTO $returnOptionsDTO = null,
+    ): LabelCollection
+    {
+        $responseShipment = $response->getResponseShipments()[0];
+        $barcode = $responseShipment->getBarcode();
+
+        $labels = new LabelCollection();
+
+        foreach($responseShipment->getLabels() as $responseLabel) {
+            $labels->add(
+                item: new LabelDTO(
+                    barcode: match($responseLabel->getLabeltype()) {
+                        "Label" => $barcode,
+                        "Return Label" => $returnOptionsDTO->getBarcode(),
+                        default => null,
+                    },
+                    content: $responseLabel->getContent(),
+                    outputType: match($responseLabel->getOutputType()) {
+                        default => LabelOutputType::PDF,
+                        "GIF" => LabelOutputType::GIF,
+                        "PNG" => LabelOutputType::PNG,
+                        "JPG" => LabelOutputType::JPG,
+                        "ZPL" => LabelOutputType::ZPL,
+                    },
+                    labelType: match($responseLabel->getLabeltype()) {
+                        default => LabelType::Label,
+                        "Return Label" => LabelType::ReturnLabel,
+                    }
+                )
+            );
+        }
+
+        return $labels;
     }
 }

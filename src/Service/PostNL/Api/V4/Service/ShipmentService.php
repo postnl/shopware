@@ -36,6 +36,9 @@ use Postnl\Sdk\RequestData\V4\ShipmentDelivery\DeliveryLocation;
 use Postnl\Sdk\RequestData\V4\ShipmentDelivery\ShipmentDeliveryRequest;
 use Postnl\Sdk\RequestData\V4\ShipmentDelivery\ShipmentReturnOptions;
 use Postnl\Sdk\RequestData\V4\ShipmentParty;
+use Postnl\Sdk\Service\Confirming\Response\ConfirmingResponseInterface;
+use Postnl\Sdk\Service\Labelling\Response\LabellingResponseInterface;
+use Postnl\Sdk\Service\ShipmentDelivery\Response\ShipmentDeliveryResponseInterface;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\AddressDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ContactDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\InternationalShipmentDTO;
@@ -45,6 +48,8 @@ use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentItemDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentOptionsDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentType\PickupPoint;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\LabelCollection;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\LabelDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\AgeCheck;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\ConfirmationType;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\DeliveryWindow;
@@ -52,6 +57,7 @@ use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\InternationalTrackingType;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelOrientation;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelResolution;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelOutputType;
+use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelType;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\PackageType;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\TransactionCode;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\Zone;
@@ -78,7 +84,7 @@ class ShipmentService
         LabelSettingsDTO          $labelSettingsDTO = new LabelSettingsDTO(),
         ?InternationalShipmentDTO $internationalShipmentDTO = null,
         ?ReturnOptionsDTO         $returnOptionsDTO = null,
-    ): void
+    ): LabelCollection
     {
         $request = $this->buildShipment($shipmentDTO, $senderAddressDTO, $recipientAddressDTO, $contactDTO);
         $this->hydrateItems($request, $shipmentDTO, $shipmentItemDTOs);
@@ -96,22 +102,14 @@ class ShipmentService
             throw new \RuntimeException('Shipment is international but missing international shipment data');
         }
 
-        try {
-            $response = match (true) {
-                default => $this->client->shipmentDelivery()->labelConfirm($request),
-                $shipmentDTO->isCreateLabel() && $shipmentDTO->isPreAnnounce() => $this->client->shipmentDelivery()->labelConfirm($request),
-                $shipmentDTO->isCreateLabel() => $this->client->labelling()->requestLabel($request),
-                $shipmentDTO->isPreAnnounce() => $this->client->confirming()->preAnnounceShipment($request),
-            };
+        $response = match (true) {
+            default => $this->client->shipmentDelivery()->labelConfirm($request),
+            $shipmentDTO->isCreateLabel() && $shipmentDTO->isPreAnnounce() => $this->client->shipmentDelivery()->labelConfirm($request),
+            $shipmentDTO->isCreateLabel() => $this->client->labelling()->requestLabel($request),
+            $shipmentDTO->isPreAnnounce() => $this->client->confirming()->preAnnounceShipment($request),
+        };
 
-            foreach ($response->items() as $responseItem) {
-                dump($responseItem->barcode, $responseItem->labels);
-            }
-        }
-        catch (\Throwable $e) {
-            dd(error: $e, request: $request);
-        }
-        dd();
+        return $this->transformResponse($response);
     }
 
     protected function buildShipment(
@@ -366,5 +364,54 @@ class ShipmentService
                 ),
             )
         );
+    }
+
+    protected function transformResponse(
+        LabellingResponseInterface|ShipmentDeliveryResponseInterface|ConfirmingResponseInterface $response,
+    ): LabelCollection
+    {
+        $labels = new LabelCollection();
+
+        foreach($response->items() as $item) {
+            if($response instanceof ConfirmingResponseInterface) {
+                if($item->barcode) {
+                    $labels->add(new LabelDTO(
+                        barcode: $item->barcode,
+                        labelType: LabelType::Label,
+                    ));
+                }
+
+                if($item->returnBarcode) {
+                    $labels->add(new LabelDTO(
+                        barcode: $item->returnBarcode,
+                        labelType: LabelType::ReturnLabel,
+                    ));
+                }
+            }
+
+            foreach($item->labels as $responseLabel) {
+                $labels->add(new LabelDTO(
+                    barcode: match($responseLabel->labelType) {
+                        "Label" => $item->barcode,
+                        "Return Label" => $item->returnBarcode,
+                        default => null,
+                    },
+                    content: $responseLabel->label,
+                    outputType: match($responseLabel->outputType) {
+                        default => LabelOutputType::PDF,
+                        PostnlLabelOutputType::GIF => LabelOutputType::GIF,
+                        PostnlLabelOutputType::PNG => LabelOutputType::PNG,
+                        PostnlLabelOutputType::JPG => LabelOutputType::JPG,
+                        PostnlLabelOutputType::ZPL => LabelOutputType::ZPL,
+                    },
+                    labelType: match($responseLabel->labelType) {
+                        default => LabelType::Label,
+                        "Return Label" => LabelType::ReturnLabel,
+                    },
+                ));
+            }
+        }
+
+        return $labels;
     }
 }

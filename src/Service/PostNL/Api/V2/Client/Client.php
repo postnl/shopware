@@ -15,6 +15,7 @@ use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentDateDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentItemDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentOptionsDTO;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\LabelCollection;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\PickupLocationCollection;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\TimeframeCollection;
 use PostNL\Shopware6\Service\PostNL\Api\V2\Service\PickupLocationService;
@@ -49,13 +50,13 @@ class Client implements ClientInterface
         LabelSettingsDTO          $labelSettingsDTO = new LabelSettingsDTO(),
         ?InternationalShipmentDTO $internationalShipmentDTO = null,
         ?ReturnOptionsDTO         $returnOptionsDTO = null,
-    ): void
+    ): LabelCollection
     {
         if (!$this->shipmentService instanceof ShipmentService) {
             $this->shipmentService = new ShipmentService($this->client, $this->logger);
         }
 
-        $this->shipmentService->createShipment(
+        return $this->shipmentService->createShipment(
             $shipmentDTO,
             $senderAddressDTO,
             $recipientAddressDTO,

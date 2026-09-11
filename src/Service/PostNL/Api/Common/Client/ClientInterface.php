@@ -13,6 +13,7 @@ use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentDateDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentItemDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentOptionsDTO;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\LabelCollection;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\PickupLocationCollection;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\TimeframeCollection;
 
@@ -31,7 +32,7 @@ interface ClientInterface
         LabelSettingsDTO          $labelSettingsDTO = new LabelSettingsDTO(),
         ?InternationalShipmentDTO $internationalShipmentDTO = null,
         ?ReturnOptionsDTO         $returnOptionsDTO = null,
-    ): void;
+    ): LabelCollection;
 
     public function hydrateShipmentDates(
         ShipmentDateDTO $shipmentDateDTO,
