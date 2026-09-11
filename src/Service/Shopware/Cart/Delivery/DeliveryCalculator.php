@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace PostNL\Shopware6\Service\Shopware\Cart\Delivery;
 
 use PostNL\Shopware6\Defaults;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\TimeSlotDTO;
+use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\DeliveryWindow;
 use PostNL\Shopware6\Service\Shopware\CartService;
 use PostNL\Shopware6\Service\Shopware\ConfigService;
 use PostNL\Shopware6\Service\Shopware\DataExtractor\ShippingMethodDataExtractor;
 use PostNL\Shopware6\Struct\Config\ConfigStruct;
-use PostNL\Shopware6\Struct\TimeframeStruct;
 use Shopware\Core\Checkout\Cart\Cart;
 use Shopware\Core\Checkout\Cart\Delivery\DeliveryCalculator as ShopwareDeliveryCalculator;
 use Shopware\Core\Checkout\Cart\Delivery\Struct\Delivery;
@@ -95,20 +96,17 @@ class DeliveryCalculator extends ShopwareDeliveryCalculator
             return;
         }
 
-        /** @var TimeframeStruct $timeframe */
-        $timeframe = $data->get(Defaults::CUSTOM_FIELDS_TIMEFRAME_KEY);
+        /** @var TimeSlotDTO $timeSlot */
+        $timeSlot = $data->get(Defaults::CUSTOM_FIELDS_TIMEFRAME_KEY);
 
-        $surcharge = 0;
-
-        foreach($timeframe->getOptions() as $option) {
-            switch(strtolower($option)) {
-                case 'evening':
-                    if($config->getEveningDelivery()) {
-                        $surcharge += $config->getEveningSurcharge();
-                    }
-                    break;
-            }
+        if(!$timeSlot instanceof TimeSlotDTO) {
+            return;
         }
+
+        $surcharge = match($timeSlot->getDeliveryWindow()) {
+            default => 0,
+            DeliveryWindow::Evening => $config->getEveningSurcharge(),
+        };
 
         if($context->getCurrency()->getId() === ShopwareDefaults::CURRENCY) {
             $surcharge *= $context->getContext()->getCurrencyFactor();

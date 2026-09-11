@@ -1,54 +1,49 @@
 {% block postnl_shipping_method_shipment %}
     {% if config('PostNLShopware.config.showDeliveryDays') and context.shippingMethod.extensions.postnl_shipment %}
 
-        {% set deliveryDate = page.cart.getExtension('postnl-data').get(constant('PostNL\\Shopware6\\Defaults::CUSTOM_FIELDS_DELIVERY_DATE_KEY')) %}
+        {% set deliveryDateKey = page.cart.getExtension('postnl-data').get(constant('PostNL\\Shopware6\\Defaults::CUSTOM_FIELDS_DELIVERY_DATE_KEY')) %}
 
         <div class="postnl-shipping-method__shipment" data-postnl-shipping-delivery-date="true">
-            {% set lastDay = null %}
-
             {% for timeframe in context.shippingMethod.extensions.postnl_shipment %}
                 {% set currentDay = timeframe.from|format_datetime('full', 'none') %}
 
-                {% if currentDay != lastDay %}
-                    <div class="postnl-shipping-method__shipment--delivery">
-                        {{ currentDay }}
-                    </div>
-                    {% set lastDay = currentDay %}
-                {% endif %}
+                <div class="postnl-shipping-method__shipment--delivery">
+                    {{ timeframe.date|format_datetime('full', 'none') }}
+                </div>
 
-                <div class="form-check postnl-shipping-method__shipment--delivery-date">
-                    <input type="radio"
-                           class="form-check-input shipping-method-input"
-                           id="postnl-shipping-method__shipment--delivery-date-{{ loop.index }}"
-                           {% if deliveryDate == timeframe.from %}checked{% endif %}
-                           name="postnl-shipping-delivery-time"
-                           value="{{ timeframe | json_encode }}"/>
+                {% for timeslot in timeframe.timeSlots %}
+                    <div class="form-check postnl-shipping-method__shipment--delivery-date">
+                        <input type="radio"
+                               class="form-check-input shipping-method-input"
+                               id="postnl-shipping-method__shipment--delivery-date-{{ timeslot.key }}"
+                               {% if deliveryDateKey == timeslot.key %}checked{% endif %}
+                               name="postnl-shipping-delivery-time"
+                               value="{{ timeslot | json_encode }}"/>
 
-                    <label class="form-check-label"
-                           for="postnl-shipping-method__shipment--delivery-date-{{ loop.index }}">
-                        <div class="d-flex justify-content-between">
+                        <label class="form-check-label"
+                               for="postnl-shipping-method__shipment--delivery-date-{{ timeslot.key }}">
+                            <div class="d-flex justify-content-between">
 
-                            <div>
-                                {{ timeframe.from|format_datetime('none', 'short') }} - {{ timeframe.to|format_datetime('none', 'short') }}
-                            </div>
+                                <div>
+                                    {{ timeslot.from|format_datetime('none', 'short') }} - {{ timeslot.until|format_datetime('none', 'short') }}
+                                </div>
 
-                            <div class="d-flex">
-                                {% for option in timeframe.options %}
-                                    {% if option|lower != "daytime" %}
+                                <div class="d-flex">
+                                    {% if timeslot.deliveryWindow !== enum('PostNL\\Shopware6\\Service\\PostNL\\Api\\Common\\Enum\\DeliveryWindow').DayTime %}
                                         <span class="me-2">
-                                            {{ ('postnl.shipment.option.' ~ option|lower)|trans }}
+                                            {{ ('postnl.shipment.option.' ~ timeslot.deliveryWindow.value|lower)|trans }}
                                         </span>
                                     {% endif %}
 
-                                    {% if option|lower == "evening" %}
+                                    {% if timeslot.deliveryWindow === enum('PostNL\\Shopware6\\Service\\PostNL\\Api\\Common\\Enum\\DeliveryWindow').Evening %}
                                         <span>+ {{ config('PostNLShopware.config.eveningSurcharge')|currency }}</span>
                                     {% endif %}
-                                {% endfor %}
-                            </div>
+                                </div>
 
-                        </div>
-                    </label>
-                </div>
+                            </div>
+                        </label>
+                    </div>
+                {% endfor %}
             {% endfor %}
         </div>
     {% endif %}

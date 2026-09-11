@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace PostNL\Shopware6\Controller\StoreApi;
 
 use PostNL\Shopware6\Defaults;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\SustainabilityDTO;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\TimeSlotDTO;
+use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\DeliveryWindow;
 use PostNL\Shopware6\Service\Shopware\CartService;
-use PostNL\Shopware6\Struct\TimeframeStruct;
 use Shopware\Core\Framework\Validation\DataBag\RequestDataBag;
 use Shopware\Core\System\SalesChannel\ContextTokenResponse;
 use Shopware\Core\System\SalesChannel\SalesChannel\AbstractContextSwitchRoute;
@@ -42,7 +44,7 @@ class ContextSwitchRoute extends AbstractContextSwitchRoute
         foreach ($parameters as $key => $value) {
             switch ($key) {
                 case 'postnl-shipping-delivery-time':
-                    $this->handleDeliveryTime(TimeframeStruct::createFromJson($value), $context);
+                    $this->handleDeliveryTime($value, $context);
                     break;
                 case 'postnl-pickup-location':
                     $this->handlePickupLocationCode($value, $context);
@@ -53,12 +55,25 @@ class ContextSwitchRoute extends AbstractContextSwitchRoute
         return $this->getDecorated()->switchContext($data, $context);
     }
 
-    private function handleDeliveryTime(TimeframeStruct $timeframe, SalesChannelContext $context): void
+    private function handleDeliveryTime(string $data, SalesChannelContext $context): void
     {
+        $data = json_decode($data);
+
+        $timeSlot = new TimeSlotDTO(
+            from: new \DateTimeImmutable($data->from->date, new \DateTimeZone($data->from->timezone)),
+            until: new \DateTimeImmutable($data->until->date, new \DateTimeZone($data->until->timezone)),
+            deliveryWindow: DeliveryWindow::from($data->deliveryWindow),
+            isAvailable: $data->isAvailable,
+            sustainability: new SustainabilityDTO(
+                code: $data->sustainability->code,
+                description: $data->sustainability->description,
+            )
+        );
+
         $this->cartService->addData(
             [
-                Defaults::CUSTOM_FIELDS_TIMEFRAME_KEY     => $timeframe,
-                Defaults::CUSTOM_FIELDS_DELIVERY_DATE_KEY => $timeframe->getFrom(),
+                Defaults::CUSTOM_FIELDS_TIMEFRAME_KEY     => $timeSlot,
+                Defaults::CUSTOM_FIELDS_DELIVERY_DATE_KEY => $timeSlot->getKey(),
             ],
             $context
         );

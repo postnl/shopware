@@ -8,13 +8,17 @@ use Firstred\PostNL\Entity\Response\GetLocationsResult;
 use Firstred\PostNL\Entity\Response\ResponseLocation;
 use PostNL\Shopware6\Defaults;
 use PostNL\Shopware6\Facade\CheckoutFacade;
+use PostNL\Shopware6\Service\PostNL\Api\Common\Client\ClientFactoryInterface;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\AddressDTO;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentDateDTO;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\TimeframeDTO;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\TimeSlotDTO;
+use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\DeliveryWindow;
 use PostNL\Shopware6\Service\PostNL\Delivery\DeliveryType;
 use PostNL\Shopware6\Service\PostNL\Factory\ApiFactory;
 use PostNL\Shopware6\Service\Shopware\CartService;
 use PostNL\Shopware6\Service\Shopware\ConfigService;
 use PostNL\Shopware6\Service\Shopware\DataExtractor\ShippingMethodDataExtractor;
-use PostNL\Shopware6\Struct\TimeframeCollection;
-use PostNL\Shopware6\Struct\TimeframeStruct;
 use Psr\Log\LoggerInterface;
 use Shopware\Core\Framework\Struct\ArrayStruct;
 use Shopware\Storefront\Page\Checkout\Confirm\CheckoutConfirmPageLoadedEvent;
@@ -31,12 +35,14 @@ class CheckoutSubscriber implements EventSubscriberInterface
     }
 
     public function __construct(
+        protected ClientFactoryInterface $clientFactory,
+
         protected ApiFactory       $apiFactory,
         protected CartService      $cartService,
         protected CheckoutFacade   $checkoutFacade,
         protected ConfigService    $configService,
         protected ShippingMethodDataExtractor $shippingMethodDataExtractor,
-        protected LoggerInterface  $logger
+        protected LoggerInterface  $logger,
     ) {}
 
     /**
@@ -76,56 +82,69 @@ class CheckoutSubscriber implements EventSubscriberInterface
             return;
         }
 
-        try {
-            $deliveryDays = $this->checkoutFacade->getDeliveryDays($event->getSalesChannelContext(), $address);
-            $timeframeCollection = TimeframeCollection::createFromTimeframes($deliveryDays);
+        $client = $this->clientFactory->createClientForSalesChannel($event->getSalesChannelContext()->getSalesChannelId(), $event->getContext());
+        $config = $this->configService->getConfiguration($event->getSalesChannelContext()->getSalesChannelId(), $event->getContext());
 
-            $config = $this->configService->getConfiguration($event->getSalesChannelContext()->getSalesChannelId(), $event->getContext());
+        $shipmentDates = new ShipmentDateDTO(
+            cutoffTime: $config->getCutOffTime(),
+            handoverDays: array_map(
+                fn(string $day) => (int)$day,
+                $config->getDropoffDays()
+            ),
+            handoverDelayInDays: $config->getShippingDuration(),
+            deliveryWindows: array_map(
+                fn(string $option) => match($option) {
+                    default => DeliveryWindow::DayTime,
+                    'Evening' => DeliveryWindow::Evening,
+                },
+                $config->getDeliveryOptions()
+            ),
+        );
 
-            $timeframeCollection = $timeframeCollection->filterByDropoffDays($config)->filterByMaximumDaysShown($config);
-        } catch (\Throwable $e) {
-            $this->logger->error('Could not get delivery days', [
-                'address' => $address,
-                'exception' => $e->getMessage(),
-            ]);
-            return;
+        $recipientAddress = new AddressDTO(
+            countryIso: $address->getCountry()->getIso(),
+            postalCode: $address->getZipcode(),
+            fullAddress: $address->getStreet(),
+            city: $address->getCity(),
+            companyName: $address->getCompany(),
+            departmentName: $address->getDepartment(),
+        );
+
+        $senderAddress = new AddressDTO(
+            countryIso: $config->getSenderAddress()->getCountrycode(),
+            postalCode: $config->getSenderAddress()->getZipcode(),
+            street: $config->getSenderAddress()->getStreet(),
+            houseNumber: $config->getSenderAddress()->getHouseNr(),
+            houseNumberAddition: $config->getSenderAddress()->getHouseNrExt(),
+            city: $config->getSenderAddress()->getCity(),
+            companyName: $config->getSenderAddress()->getCompanyName(),
+        );
+
+        $client->hydrateShipmentDates($shipmentDates, $recipientAddress, $senderAddress);
+        $timeframes = $client->getTimeframes($shipmentDates, $recipientAddress);
+        $timeframes = $timeframes->filterAvailable();
+
+        $availableDeliveryKeys = $timeframes->reduce(
+            fn(array $out, TimeframeDTO $timeFrame) => [...$out, ...$timeFrame->getTimeSlots()->map(fn(TimeSlotDTO $timeSlot) => $timeSlot->getKey())],
+            []
+        );
+
+        $existingDeliveryKey = $this->cartService->getByKey(Defaults::CUSTOM_FIELDS_DELIVERY_DATE_KEY, $event->getSalesChannelContext());
+
+        if (is_null($existingDeliveryKey) || !in_array($existingDeliveryKey, $availableDeliveryKeys)) {
+            $timeSlot = $timeframes->first()->getTimeSlots()->first();
+            $event->getPage()->setCart(
+                $this->cartService->addData(
+                    [
+                        Defaults::CUSTOM_FIELDS_DELIVERY_DATE_KEY => $timeSlot->getKey(),
+                        Defaults::CUSTOM_FIELDS_TIMEFRAME_KEY => $timeSlot,
+                    ],
+                    $event->getSalesChannelContext()
+                )
+            );
         }
 
-        //is there a first one?
-        $timeFrame = $timeframeCollection->first();
-
-        if (!$timeFrame instanceof TimeframeStruct) {
-            $this->logger->error('Get timeframes service: API returned an unexpected result', [
-               // 'result' => $timeframeCollection
-            ]);
-            return;
-        }
-
-        if (!$event->getPage()->getCart()->hasExtensionOfType(CartService::EXTENSION, ArrayStruct::class)) {
-            $event->getPage()->setCart($this->cartService->addData([
-                Defaults::CUSTOM_FIELDS_DELIVERY_DATE_KEY => $timeFrame->getFrom(),
-            ], $event->getSalesChannelContext()));
-        }
-
-        $this->logger->debug('Fetched timeframes for address', [
-            'address' => $address,
-            //'result' => $timeframeCollection,
-        ]);
-
-        $existingDeliveryDate = $this->cartService->getByKey('deliveryDate', $event->getSalesChannelContext());
-
-        $availableDeliveryDates = $timeframeCollection->map(function ($timeFrame) {
-            /** @var TimeframeStruct $timeFrame */
-            return $timeFrame->getFrom();
-        });
-
-        if (!in_array($existingDeliveryDate, $availableDeliveryDates)) {
-            $event->getPage()->setCart($this->cartService->addData([
-                Defaults::CUSTOM_FIELDS_DELIVERY_DATE_KEY => $timeFrame->getFrom(),
-            ], $event->getSalesChannelContext()));
-        }
-
-        $event->getSalesChannelContext()->getShippingMethod()->addExtension('postnl_shipment', $timeframeCollection);
+        $event->getSalesChannelContext()->getShippingMethod()->addExtension('postnl_shipment', new ArrayStruct($timeframes->getItems()));
     }
 
     protected function handlePickup(CheckoutConfirmPageLoadedEvent $event): void
