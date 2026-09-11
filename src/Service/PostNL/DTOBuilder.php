@@ -11,6 +11,7 @@ use PostNL\Shopware6\Struct\Config\ConfigStruct;
 use PostNL\Shopware6\Struct\Config\ReturnAddressStruct;
 use PostNL\Shopware6\Struct\Config\SenderAddressStruct;
 use Shopware\Core\Checkout\Customer\Aggregate\CustomerAddress\CustomerAddressEntity;
+use Shopware\Core\Checkout\Order\Aggregate\OrderAddress\OrderAddressEntity;
 
 class DTOBuilder
 {
@@ -33,7 +34,7 @@ class DTOBuilder
         );
     }
 
-    public static function buildAddressDTOFromAddressEntity(CustomerAddressEntity $address): AddressDTO
+    public static function buildAddressDTOFromAddressEntity(CustomerAddressEntity|OrderAddressEntity $address): AddressDTO
     {
         return new AddressDTO(
             countryIso: $address->getCountry()?->getIso() ?? throw new \InvalidArgumentException(),
