@@ -9,12 +9,10 @@ use Firstred\PostNL\Entity\Response\ResponseLocation;
 use PostNL\Shopware6\Defaults;
 use PostNL\Shopware6\Facade\CheckoutFacade;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Client\ClientFactoryInterface;
-use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\AddressDTO;
-use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentDateDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\TimeframeDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\TimeSlotDTO;
-use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\DeliveryWindow;
 use PostNL\Shopware6\Service\PostNL\Delivery\DeliveryType;
+use PostNL\Shopware6\Service\PostNL\DTOBuilder;
 use PostNL\Shopware6\Service\PostNL\Factory\ApiFactory;
 use PostNL\Shopware6\Service\Shopware\CartService;
 use PostNL\Shopware6\Service\Shopware\ConfigService;
@@ -85,40 +83,9 @@ class CheckoutSubscriber implements EventSubscriberInterface
         $client = $this->clientFactory->createClientForSalesChannel($event->getSalesChannelContext()->getSalesChannelId(), $event->getContext());
         $config = $this->configService->getConfiguration($event->getSalesChannelContext()->getSalesChannelId(), $event->getContext());
 
-        $shipmentDates = new ShipmentDateDTO(
-            cutoffTime: $config->getCutOffTime(),
-            handoverDays: array_map(
-                fn(string $day) => (int)$day,
-                $config->getDropoffDays()
-            ),
-            handoverDelayInDays: $config->getShippingDuration(),
-            deliveryWindows: array_map(
-                fn(string $option) => match($option) {
-                    default => DeliveryWindow::DayTime,
-                    'Evening' => DeliveryWindow::Evening,
-                },
-                $config->getDeliveryOptions()
-            ),
-        );
-
-        $recipientAddress = new AddressDTO(
-            countryIso: $address->getCountry()->getIso(),
-            postalCode: $address->getZipcode(),
-            fullAddress: $address->getStreet(),
-            city: $address->getCity(),
-            companyName: $address->getCompany(),
-            departmentName: $address->getDepartment(),
-        );
-
-        $senderAddress = new AddressDTO(
-            countryIso: $config->getSenderAddress()->getCountrycode(),
-            postalCode: $config->getSenderAddress()->getZipcode(),
-            street: $config->getSenderAddress()->getStreet(),
-            houseNumber: $config->getSenderAddress()->getHouseNr(),
-            houseNumberAddition: $config->getSenderAddress()->getHouseNrExt(),
-            city: $config->getSenderAddress()->getCity(),
-            companyName: $config->getSenderAddress()->getCompanyName(),
-        );
+        $shipmentDates = DTOBuilder::buildShipmentDateDTO($config);
+        $senderAddress = DTOBuilder::buildAddressDTOFromConfigAddress($config->getSenderAddress());
+        $recipientAddress = DTOBuilder::buildAddressDTOFromAddressEntity($address);
 
         $client->hydrateShipmentDates($shipmentDates, $recipientAddress, $senderAddress);
         $timeframes = $client->getTimeframes($shipmentDates, $recipientAddress);
@@ -149,8 +116,6 @@ class CheckoutSubscriber implements EventSubscriberInterface
 
     protected function handlePickup(CheckoutConfirmPageLoadedEvent $event): void
     {
-        $this->logger->debug('Handling checkout data for pickup point shipping method');
-
         try {
             $apiClient = $this->apiFactory->createClientForSalesChannel(
                 $event->getSalesChannelContext()->getSalesChannelId(),
