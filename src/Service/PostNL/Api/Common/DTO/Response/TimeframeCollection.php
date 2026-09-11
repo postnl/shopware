@@ -30,6 +30,7 @@ class TimeframeCollection extends Collection
 
     public function sortByDate(): void
     {
+        $this->items = $this->map(fn(TimeframeDTO $timeframe): TimeframeDTO => $timeframe->sortTimeSlots());
         $this->sort(fn(TimeframeDTO $a, TimeframeDTO $b): int => $a->getDate()->getTimestamp() <=> $b->getDate()->getTimestamp());
     }
 

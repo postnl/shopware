@@ -37,4 +37,10 @@ class TimeframeDTO extends DataTransferObject
     {
         return $this->timeSlots->any(fn(TimeSlotDTO $timeSlot) => $timeSlot->isAvailable());
     }
+
+    public function sortTimeSlots(): static
+    {
+        $this->timeSlots->sortByDate();
+        return $this;
+    }
 }

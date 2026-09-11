@@ -90,6 +90,7 @@ class CheckoutSubscriber implements EventSubscriberInterface
         $client->hydrateShipmentDates($shipmentDates, $recipientAddress, $senderAddress);
         $timeframes = $client->getTimeframes($shipmentDates, $recipientAddress);
         $timeframes = $timeframes->filterAvailable();
+        $timeframes->sortByDate();
 
         $availableDeliveryKeys = $timeframes->reduce(
             fn(array $out, TimeframeDTO $timeFrame) => [...$out, ...$timeFrame->getTimeSlots()->map(fn(TimeSlotDTO $timeSlot) => $timeSlot->getKey())],
@@ -122,7 +123,10 @@ class CheckoutSubscriber implements EventSubscriberInterface
         $config = $this->configService->getConfiguration($event->getSalesChannelContext()->getSalesChannelId(), $event->getContext());
 
         $shipmentDates = DTOBuilder::buildShipmentDateDTO($config);
+        $senderAddress = DTOBuilder::buildAddressDTOFromConfigAddress($config->getSenderAddress());
         $recipientAddress = DTOBuilder::buildAddressDTOFromAddressEntity($address);
+
+        $client->hydrateShipmentDates($shipmentDates, $recipientAddress, $senderAddress);
 
         $locations = $client->getPickupLocations($recipientAddress, $shipmentDates);
 

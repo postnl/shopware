@@ -10,7 +10,7 @@
         </defaults>
 
         <service id="PostNL\Shopware6\Subscriber\CheckoutSubscriber">
-            <argument type="service" id="PostNL\Shopware6\Service\PostNL\Api\V2\Client\ClientFactory"/>
+            <argument type="service" id="PostNL\Shopware6\Service\PostNL\Api\V4\Client\ClientFactory"/>
 
             <argument type="service" id="PostNL\Shopware6\Service\PostNL\Factory\ApiFactory"/>
             <argument type="service" id="PostNL\Shopware6\Service\Shopware\CartService"/>
