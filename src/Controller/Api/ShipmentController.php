@@ -32,26 +32,13 @@ class ShipmentController extends AbstractController
         $this->logger = $logger;
     }
 
+    /**
+     * @deprecated Generating barcodes is no longer supported as V4 can only generate domestic labels. Rely on automatic generation by the API for barcodes.
+     */
     #[Route(path: '/api/_action/postnl/shipment/barcodes', name: 'api.action.postnl.shipment.barcodes', defaults: ['auth_enabled' => true], methods: ['GET'])]
     public function barcodes(QueryDataBag $data, Context $context): JsonResponse
     {
-        $orderIds = $data->get('orderIds', new QueryDataBag())->all();
-
-        try {
-            $generatedBarCodes = $this->shipmentFacade->generateBarcodes($orderIds, $context);
-
-            $this->logger->info("Generated barcodes", [
-                'generatedBarCodes' => $generatedBarCodes,
-            ]);
-
-            return $this->json(['barcodes' => $generatedBarCodes]);
-        } catch (PostNLException $e) {
-            $this->logger->error($e->getMessage());
-
-            return $this->json([
-                'message' => $e->getMessage(),
-            ], 500);
-        }
+        return $this->json(null, 204);
     }
 
     #[Route(path: '/api/_action/postnl/shipment/zones', name: 'api.action.postnl.shipment.zones', defaults: ['auth_enabled' => true], methods: ['GET'])]
@@ -155,15 +142,13 @@ class ShipmentController extends AbstractController
         return $this->json(null, 204);
     }
 
+    /**
+     * @deprecated Shipment and Return labels have been removed.
+     */
     #[Route(path: '/api/_action/postnl/shipment/activate-return-label', name: 'api.action.postnl.shipment.activate-return-label', defaults: ['auth_enabled' => true], methods: ['GET'])]
     public function activateReturnLabel(QueryDataBag $data, Context $context): Response
     {
-        $orderIds = $data->get('orderIds', new QueryDataBag())->all();
-        $mailTemplateId = $data->get('mailTemplateId');
-
-        $response = $this->shipmentFacade->activateReturnLabels($orderIds, $mailTemplateId, $context);
-
-        return $this->json($response, 200);
+        return $this->json(null, 204);
     }
 
     private function createBinaryResponse(string $filename, string $content, bool $forceDownload, string $contentType): Response

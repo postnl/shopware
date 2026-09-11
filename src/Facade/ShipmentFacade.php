@@ -32,6 +32,7 @@ class ShipmentFacade
     ) {}
 
     /**
+     * @deprecated Generating barcodes is no longer supported as V4 can only generate domestic labels. Rely on automatic generation by the API for barcodes.
      * @param string[] $orderIds
      * @param Context  $context
      * @return array<string, string>
@@ -134,37 +135,6 @@ class ShipmentFacade
         return $this->shipmentService->shipOrders($orders, $confirmShipments, $context);
     }
 
-    /**
-     * @param string[] $orderIds
-     * @param string   $mailTemplateId
-     * @param Context  $context
-     * @return ActivateReturnResponse
-     */
-    public function activateReturnLabels(
-        array   $orderIds,
-        string  $mailTemplateId,
-        Context $context
-    ): ActivateReturnResponse
-    {
-        $orders = $this->orderService->getOrders($orderIds, $context);
-
-        $response = new ActivateReturnResponse([], []);
-
-        foreach ($orders as $order) {
-            try {
-                $orderResponse = $this->shipmentService->activateReturnLabels($order, $context);
-
-                if (count($orderResponse->getSuccessfulBarcodes()) > 0) {
-                    $this->mailer->send($order, [], $mailTemplateId, $context);
-                }
-
-                $response->merge($orderResponse);
-            }
-            catch (\Exception $e) {
-            }
-        }
-        return $response;
-    }
 
     public function createSmartReturnForOrders(array $orderIds, string $mailTemplateId, Context $context): StructCollection
     {

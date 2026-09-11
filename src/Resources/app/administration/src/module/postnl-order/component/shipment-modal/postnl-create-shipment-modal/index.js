@@ -37,21 +37,11 @@ export default {
             this.isProcessing = true
 
             this.ShipmentService
-                .generateBarcodes(this.orderIds)
-                .catch(error => {
-                    if (error.message) {
-                        this.createNotificationError({
-                            title: this.$t('global.default.error'),
-                            message: error.message,
-                        });
-                    }
-                    return Promise.reject()
-                })
-                .then(() => this.ShipmentService.createShipments({
+                .createShipments({
                     orderIds: this.orderIds,
                     confirmShipments: this.confirmShipments,
                     downloadLabels: this.downloadLabels,
-                }))
+                })
                 .then(response => {
                     if (response.data && this.downloadLabels) {
                         //const filename = response.headers['content-disposition'].split('filename=')[1]

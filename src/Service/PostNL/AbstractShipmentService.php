@@ -23,6 +23,7 @@ abstract class AbstractShipmentService
     abstract public function getDecorated(): AbstractShipmentService;
 
     /**
+     * @deprecated Generating barcodes is no longer supported as V4 can only generate domestic labels. Rely on automatic generation by the API for barcodes.
      * @return array<string, string>
      */
     abstract public function generateBarcodesForOrders(OrderCollection $orders, Context $context): array;
