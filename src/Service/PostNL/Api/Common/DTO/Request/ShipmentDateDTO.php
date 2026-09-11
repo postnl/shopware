@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request;
 
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\DataTransferObject;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\DeliveryWindow;
 
-class ShipmentDateDTO
+class ShipmentDateDTO extends DataTransferObject
 {
     protected \DateTime|\DateTimeImmutable $now;
     protected \DateTime|\DateTimeImmutable $cutoff;

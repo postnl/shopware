@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response;
 
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\DataTransferObject;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\DeliveryWindow;
 
-class TimeSlotDTO
+class TimeSlotDTO extends DataTransferObject
 {
     protected string $key;
 

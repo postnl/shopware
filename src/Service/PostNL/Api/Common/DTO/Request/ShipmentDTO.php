@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request;
 
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\DataTransferObject;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentType\ShipmentTypeInterface;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\PackageType;
 
-class ShipmentDTO
+class ShipmentDTO extends DataTransferObject
 {
     public const CREATE_LABEL = 0b01;
     public const PREANNOUNCE  = 0b10;

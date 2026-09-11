@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request;
 
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\DataTransferObject;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelOrientation;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelPosition;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelResolution;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelType;
 
-class LabelSettingsDTO
+class LabelSettingsDTO extends DataTransferObject
 {
     public function __construct(
         protected LabelOrientation $labelOrientation = LabelOrientation::Landscape,

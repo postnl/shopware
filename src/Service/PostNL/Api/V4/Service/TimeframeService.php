@@ -104,7 +104,7 @@ class TimeframeService
                         ),
                     ),
                     default => new TimeslotDTO(
-                        from: null,
+                        from: $timeframe->getDate(),
                         until: null,
                         deliveryWindow: match ($service) {
                             DeliveryWindowService::Daytime => DeliveryWindow::DayTime,

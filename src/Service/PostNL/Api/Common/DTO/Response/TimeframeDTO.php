@@ -8,13 +8,9 @@ use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\DataTransferObject;
 
 class TimeframeDTO extends DataTransferObject
 {
-    /**
-     * @param \DateTimeInterface $date
-     * @param TimeSlotDTO[]      $timeSlots
-     */
     public function __construct(
         protected \DateTimeInterface $date,
-        protected array              $timeSlots = [],
+        protected TimeSlotCollection $timeSlots = new TimeSlotCollection(),
     ) {}
 
     public function getDate(): \DateTimeInterface
@@ -22,23 +18,23 @@ class TimeframeDTO extends DataTransferObject
         return $this->date;
     }
 
-    public function getTimeSlots(): array
+    public function getTimeSlots(): TimeSlotCollection
     {
         return $this->timeSlots;
     }
 
     public function addTimeslot(TimeSlotDTO $timeSlot)
     {
-        $this->timeSlots[] = $timeSlot;
+        $this->timeSlots->add($timeSlot);
     }
 
-    public function getAvailableSlots(): array
+    public function getAvailableSlots(): TimeSlotCollection
     {
-        return array_filter($this->timeSlots, fn(TimeSlotDTO $timeSlot) => $timeSlot->isAvailable());
+        return $this->timeSlots->filterAvailable();
     }
 
     public function hasAvailableSlots(): bool
     {
-        return array_any($this->timeSlots, fn(TimeSlotDTO $timeSlot) => $timeSlot->isAvailable());
+        return $this->timeSlots->any(fn(TimeSlotDTO $timeSlot) => $timeSlot->isAvailable());
     }
 }

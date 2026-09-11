@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request;
 
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\DataTransferObject;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\AgeCheck;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\ConfirmationType;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\DeliveryWindow;
 
-class ShipmentOptionsDTO
+class ShipmentOptionsDTO extends DataTransferObject
 {
     public function __construct(
         protected string            $productCode,

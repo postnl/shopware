@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request;
 
-class ShipmentItemDTO
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\DataTransferObject;
+
+class ShipmentItemDTO extends DataTransferObject
 {
     public function __construct(
         protected string  $label,

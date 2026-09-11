@@ -84,7 +84,7 @@ class TimeframeService
             foreach ($reasonNoTimeframe->getOptions() as $option) {
                 $timeframe->addTimeslot(
                     timeSlot: new TimeSlotDTO(
-                        from: null,
+                        from: $timeframe->getDate(),
                         until: null,
                         deliveryWindow: match ($option) {
                             'Daytime' => DeliveryWindow::DayTime,

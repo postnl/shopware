@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request;
 
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\DataTransferObject;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\InternationalTrackingType;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\TransactionCode;
 
-class InternationalShipmentDTO
+class InternationalShipmentDTO extends DataTransferObject
 {
     public function __construct(
         protected ?InternationalTrackingType $trackingType,

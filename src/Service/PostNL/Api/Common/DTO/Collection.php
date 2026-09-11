@@ -21,8 +21,8 @@ abstract class Collection extends DataTransferObject implements \IteratorAggrega
      */
     public function __construct(iterable $items = [])
     {
-        foreach ($items as $key => $element) {
-            $this->set($key, $element);
+        foreach ($items as $key => $item) {
+            $this->set($key, $item);
         }
     }
 
@@ -148,7 +148,7 @@ abstract class Collection extends DataTransferObject implements \IteratorAggrega
     /**
      * @return array<TElement>
      */
-    public function all(): array
+    public function getItems(): array
     {
         return $this->items;
     }
@@ -171,13 +171,24 @@ abstract class Collection extends DataTransferObject implements \IteratorAggrega
      */
     public function firstWhere(\Closure $closure)
     {
-        foreach ($this->items as $element) {
-            if ($closure($element)) {
-                return $element;
+        foreach ($this->items as $item) {
+            if ($closure($item)) {
+                return $item;
             }
         }
 
         return null;
+    }
+
+    public function any(\Closure $closure): bool
+    {
+        foreach ($this->items as $item) {
+            if ($closure($item)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -201,9 +212,9 @@ abstract class Collection extends DataTransferObject implements \IteratorAggrega
      */
     public function lastWhere(\Closure $closure)
     {
-        foreach (array_reverse($this->items, true) as $element) {
-            if ($closure($element)) {
-                return $element;
+        foreach (array_reverse($this->items, true) as $item) {
+            if ($closure($item)) {
+                return $item;
             }
         }
 
@@ -235,25 +246,25 @@ abstract class Collection extends DataTransferObject implements \IteratorAggrega
     }
 
     /**
-     * @param iterable<TElement> $elements
+     * @param iterable<TElement> $items
      */
-    protected function createNew(iterable $elements = []): static
+    protected function createNew(iterable $items = []): static
     {
-        return new static($elements);
+        return new static($items);
     }
 
     /**
-     * @param TElement $element
+     * @param TElement $item
      */
-    protected function validateType($element): void
+    protected function validateType($item): void
     {
         $expectedClass = $this->getExpectedClass();
         if ($expectedClass === null) {
             return;
         }
 
-        if (!$element instanceof $expectedClass) {
-            throw new \Exception(sprintf('Expected element of type %s, got %s', $expectedClass, get_class($element)));
+        if (!$item instanceof $expectedClass) {
+            throw new \Exception(sprintf('Expected item of type %s, got %s', $expectedClass, get_class($item)));
         }
     }
 }
