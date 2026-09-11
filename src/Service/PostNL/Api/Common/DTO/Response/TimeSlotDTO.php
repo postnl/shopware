@@ -8,14 +8,27 @@ use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\DeliveryWindow;
 
 class TimeSlotDTO
 {
+    protected string $key;
+
     public function __construct(
-        protected ?\DateTimeInterface $from = null,
+        protected \DateTimeInterface $from,
         protected ?\DateTimeInterface $until = null,
         protected DeliveryWindow $deliveryWindow,
         protected bool $isAvailable = false,
         protected ?string $unavailableReason = null,
         protected ?SustainabilityDTO $sustainability = null,
-    ) {}
+    ) {
+        $this->key = md5(json_encode([
+            $this->from->format('Y-m-d H:i:s'),
+            $this->until?->format('Y-m-d H:i:s'),
+            $this->deliveryWindow->value,
+        ]));
+    }
+
+    public function getKey(): string
+    {
+        return $this->key;
+    }
 
     public function getFrom(): \DateTimeInterface|null
     {
@@ -46,4 +59,5 @@ class TimeSlotDTO
     {
         return $this->sustainability;
     }
+
 }

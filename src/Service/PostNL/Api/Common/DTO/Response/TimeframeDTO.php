@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response;
 
-class TimeframeDTO
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\DataTransferObject;
+
+class TimeframeDTO extends DataTransferObject
 {
     /**
      * @param \DateTimeInterface $date

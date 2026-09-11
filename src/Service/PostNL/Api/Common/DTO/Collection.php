@@ -9,45 +9,45 @@ namespace PostNL\Shopware6\Service\PostNL\Api\Common\DTO;
  *
  * @implements \IteratorAggregate<array-key, TElement>
  */
-abstract class Collection implements \IteratorAggregate, \Countable
+abstract class Collection extends DataTransferObject implements \IteratorAggregate, \Countable
 {
     /**
      * @var array<array-key, TElement>
      */
-    protected array $elements = [];
+    protected array $items = [];
 
     /**
-     * @param iterable<TElement> $elements
+     * @param iterable<TElement> $items
      */
-    public function __construct(iterable $elements = [])
+    public function __construct(iterable $items = [])
     {
-        foreach ($elements as $key => $element) {
+        foreach ($items as $key => $element) {
             $this->set($key, $element);
         }
     }
 
     /**
-     * @param TElement $element
+     * @param TElement $item
      */
-    public function add($element): void
+    public function add($item): void
     {
-        $this->validateType($element);
+        $this->validateType($item);
 
-        $this->elements[] = $element;
+        $this->items[] = $item;
     }
 
     /**
      * @param array-key|null $key
-     * @param TElement $element
+     * @param TElement       $item
      */
-    public function set($key, $element): void
+    public function set($key, $item): void
     {
-        $this->validateType($element);
+        $this->validateType($item);
 
         if ($key === null) {
-            $this->elements[] = $element;
+            $this->items[] = $item;
         } else {
-            $this->elements[$key] = $element;
+            $this->items[$key] = $item;
         }
     }
 
@@ -59,7 +59,7 @@ abstract class Collection implements \IteratorAggregate, \Countable
     public function get($key)
     {
         if ($this->has($key)) {
-            return $this->elements[$key];
+            return $this->items[$key];
         }
 
         return null;
@@ -67,7 +67,7 @@ abstract class Collection implements \IteratorAggregate, \Countable
 
     public function clear(): void
     {
-        $this->elements = [];
+        $this->items = [];
     }
 
     /**
@@ -75,7 +75,7 @@ abstract class Collection implements \IteratorAggregate, \Countable
      */
     public function count(): int
     {
-        return \count($this->elements);
+        return \count($this->items);
     }
 
     /**
@@ -83,7 +83,7 @@ abstract class Collection implements \IteratorAggregate, \Countable
      */
     public function getKeys(): array
     {
-        return array_keys($this->elements);
+        return array_keys($this->items);
     }
 
     /**
@@ -91,7 +91,7 @@ abstract class Collection implements \IteratorAggregate, \Countable
      */
     public function has($key): bool
     {
-        return \array_key_exists($key, $this->elements);
+        return \array_key_exists($key, $this->items);
     }
 
     /**
@@ -99,7 +99,7 @@ abstract class Collection implements \IteratorAggregate, \Countable
      */
     public function map(\Closure $closure): array
     {
-        return array_map($closure, $this->elements);
+        return array_map($closure, $this->items);
     }
 
     /**
@@ -109,7 +109,7 @@ abstract class Collection implements \IteratorAggregate, \Countable
      */
     public function reduce(\Closure $closure, $initial = null)
     {
-        return array_reduce($this->elements, $closure, $initial);
+        return array_reduce($this->items, $closure, $initial);
     }
 
     /**
@@ -122,7 +122,7 @@ abstract class Collection implements \IteratorAggregate, \Countable
 
     public function sort(\Closure $closure): void
     {
-        uasort($this->elements, $closure);
+        uasort($this->items, $closure);
     }
 
     /**
@@ -137,25 +137,25 @@ abstract class Collection implements \IteratorAggregate, \Countable
 
     public function filter(\Closure $closure): static
     {
-        return $this->createNew(array_filter($this->elements, $closure));
+        return $this->createNew(array_filter($this->items, $closure));
     }
 
     public function slice(int $offset, ?int $length = null): static
     {
-        return $this->createNew(\array_slice($this->elements, $offset, $length, true));
+        return $this->createNew(\array_slice($this->items, $offset, $length, true));
     }
 
     /**
      * @return array<TElement>
      */
-    public function getElements(): array
+    public function all(): array
     {
-        return $this->elements;
+        return $this->items;
     }
 
     public function jsonSerialize(): array
     {
-        return array_values($this->elements);
+        return array_values($this->items);
     }
 
     /**
@@ -163,7 +163,7 @@ abstract class Collection implements \IteratorAggregate, \Countable
      */
     public function first()
     {
-        return $this->elements[array_key_first($this->elements)] ?? null;
+        return $this->items[array_key_first($this->items)] ?? null;
     }
 
     /**
@@ -171,7 +171,7 @@ abstract class Collection implements \IteratorAggregate, \Countable
      */
     public function firstWhere(\Closure $closure)
     {
-        foreach ($this->elements as $element) {
+        foreach ($this->items as $element) {
             if ($closure($element)) {
                 return $element;
             }
@@ -185,7 +185,7 @@ abstract class Collection implements \IteratorAggregate, \Countable
      */
     public function getAt(int $position)
     {
-        return array_values($this->elements)[$position] ?? null;
+        return array_values($this->items)[$position] ?? null;
     }
 
     /**
@@ -193,7 +193,7 @@ abstract class Collection implements \IteratorAggregate, \Countable
      */
     public function last()
     {
-        return $this->elements[array_key_last($this->elements)] ?? null;
+        return $this->items[array_key_last($this->items)] ?? null;
     }
 
     /**
@@ -201,7 +201,7 @@ abstract class Collection implements \IteratorAggregate, \Countable
      */
     public function lastWhere(\Closure $closure)
     {
-        foreach (array_reverse($this->elements, true) as $element) {
+        foreach (array_reverse($this->items, true) as $element) {
             if ($closure($element)) {
                 return $element;
             }
@@ -215,7 +215,7 @@ abstract class Collection implements \IteratorAggregate, \Countable
      */
     public function remove($key): void
     {
-        unset($this->elements[$key]);
+        unset($this->items[$key]);
     }
 
     /**
@@ -223,7 +223,7 @@ abstract class Collection implements \IteratorAggregate, \Countable
      */
     public function getIterator(): \Traversable
     {
-        yield from $this->elements;
+        yield from $this->items;
     }
 
     /**

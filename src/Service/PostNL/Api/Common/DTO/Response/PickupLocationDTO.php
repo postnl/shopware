@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response;
 
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\DataTransferObject;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\AddressDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\PickupLocationType;
 
-class PickupLocationDTO
+class PickupLocationDTO extends DataTransferObject
 {
     public function __construct(
         protected string $id,

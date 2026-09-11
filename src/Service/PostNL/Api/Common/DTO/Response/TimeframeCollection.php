@@ -12,20 +12,20 @@ use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Collection;
 class TimeframeCollection extends Collection
 {
     /**
-     * @param iterable<TimeframeDTO> $elements
+     * @param iterable<TimeframeDTO> $items
      */
-    public function __construct(iterable $elements = [])
+    public function __construct(iterable $items = [])
     {
-        foreach ($elements as $element) {
-            $this->add($element);
+        foreach ($items as $item) {
+            $this->add($item);
         }
 
         parent::__construct();
     }
 
-    public function add($element): void
+    public function add($item): void
     {
-        parent::set($element->getDate()->format('Y-m-d'), $element);
+        parent::set($item->getDate()->format('Y-m-d'), $item);
     }
 
     public function sortByDate(): void
