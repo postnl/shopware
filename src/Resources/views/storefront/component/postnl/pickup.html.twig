@@ -4,16 +4,16 @@
 
     <div class="postnl-shipping-method__pickup" data-postnl-pickup-points="true">
 
-        {% for pickup in context.shippingMethod.extensions.postnl_pickup.all %}
+        {% for pickup in context.shippingMethod.extensions.postnl_pickup %}
             <div class="postnl-pickup-point">
                 <div class="form-check">
                     <input
                         type="radio"
                         class="form-check-input shipping-method-input"
                         id="postnl-shipping-method__pickup--location-{{ loop.index }}"
-                        {% if locationCode == pickup.getLocationCode() %}checked{% endif %}
+                        {% if locationCode == pickup.id %}checked{% endif %}
                         name="postnl-pickup-location"
-                        value="{{ pickup.getLocationCode() }}"
+                        value="{{ pickup.id }}"
                     />
 
                     <label
@@ -22,25 +22,27 @@
                     >
 
                         <div class="postnl-shipping-method__pickup--location-icon">
-
-                            {% if pickup.getTerminalType() === constant('PostNL\\Shopware6\\Defaults::PICKUP_POINT_TYPE_PBA') %}
+                            {% if pickup.locationType === enum('PostNL\\Shopware6\\Service\\PostNL\\Api\\Common\\Enum\\PickupLocationType').ParcelLocker %}
                                 {% sw_icon 'pakket-automaat' style { namespace: 'PostNLShopware', class: 'postnl' } %}
                             {% else %}
                                 {% sw_icon 'locatie' style { namespace: 'PostNLShopware', class: 'postnl' } %}
                             {% endif %}
                         </div>
+
                         <div class="postnl-shipping-method__pickup--location-name">
-                            {% if pickup.getTerminalType() === constant('PostNL\\Shopware6\\Defaults::PICKUP_POINT_TYPE_PBA') %}
+                            {% if pickup.locationType === enum('PostNL\\Shopware6\\Service\\PostNL\\Api\\Common\\Enum\\PickupLocationType').ParcelLocker %}
                                 {{ 'postnl.pickup.pba'|trans|sw_sanitize }}
                             {% else %}
-                                {{ pickup.getName() }}
+                                {{ pickup.name }}
                             {% endif %}
                         </div>
+
                         <div class="postnl-shipping-method__pickup--location-address--street">
-                            {{ pickup.getAddress().getStreet() }} {{ pickup.getAddress().getHouseNr() }} {{ pickup.getAddress().getHouseNrExt() }}
+                            {{ pickup.address.street }} {{ pickup.address.houseNumber }} {{ pickup.address.houseNumberAddition }}
                         </div>
+
                         <div class="postnl-shipping-method__pickup--location-address--city">
-                            {{ pickup.getAddress().getZipcode() }} {{ pickup.getAddress().getCity() }}
+                            {{ pickup.address.postalCode }} {{ pickup.address.city }}
                         </div>
 
                     </label>

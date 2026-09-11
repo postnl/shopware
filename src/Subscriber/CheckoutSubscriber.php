@@ -2,13 +2,10 @@
 
 namespace PostNL\Shopware6\Subscriber;
 
-use Firstred\PostNL\Entity\Location;
-use Firstred\PostNL\Entity\Request\GetNearestLocations;
-use Firstred\PostNL\Entity\Response\GetLocationsResult;
-use Firstred\PostNL\Entity\Response\ResponseLocation;
 use PostNL\Shopware6\Defaults;
 use PostNL\Shopware6\Facade\CheckoutFacade;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Client\ClientFactoryInterface;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\PickupLocationDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\TimeframeDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\TimeSlotDTO;
 use PostNL\Shopware6\Service\PostNL\Delivery\DeliveryType;
@@ -35,12 +32,12 @@ class CheckoutSubscriber implements EventSubscriberInterface
     public function __construct(
         protected ClientFactoryInterface $clientFactory,
 
-        protected ApiFactory       $apiFactory,
-        protected CartService      $cartService,
-        protected CheckoutFacade   $checkoutFacade,
-        protected ConfigService    $configService,
+        protected ApiFactory $apiFactory,
+        protected CartService $cartService,
+        protected CheckoutFacade $checkoutFacade,
+        protected ConfigService $configService,
         protected ShippingMethodDataExtractor $shippingMethodDataExtractor,
-        protected LoggerInterface  $logger,
+        protected LoggerInterface $logger,
     ) {}
 
     /**
@@ -51,13 +48,16 @@ class CheckoutSubscriber implements EventSubscriberInterface
     {
         $deliveryType = $this->shippingMethodDataExtractor->extractDeliveryType($event->getSalesChannelContext()->getShippingMethod());
 
-        if(empty($deliveryType)) {
+        if (empty($deliveryType)) {
             return;
         }
 
-        $this->logger->debug('Handling checkout data for PostNL shipping method', [
-            'shippingMethod' => $event->getSalesChannelContext()->getShippingMethod()
-        ]);
+        $this->logger->debug(
+            'Handling checkout data for PostNL shipping method',
+            [
+                'shippingMethod' => $event->getSalesChannelContext()->getShippingMethod(),
+            ]
+        );
 
         switch ($deliveryType) {
             case DeliveryType::SHIPMENT:
@@ -104,7 +104,7 @@ class CheckoutSubscriber implements EventSubscriberInterface
                 $this->cartService->addData(
                     [
                         Defaults::CUSTOM_FIELDS_DELIVERY_DATE_KEY => $timeSlot->getKey(),
-                        Defaults::CUSTOM_FIELDS_TIMEFRAME_KEY => $timeSlot,
+                        Defaults::CUSTOM_FIELDS_TIMEFRAME_KEY     => $timeSlot,
                     ],
                     $event->getSalesChannelContext()
                 )
@@ -116,102 +116,36 @@ class CheckoutSubscriber implements EventSubscriberInterface
 
     protected function handlePickup(CheckoutConfirmPageLoadedEvent $event): void
     {
-        try {
-            $apiClient = $this->apiFactory->createClientForSalesChannel(
-                $event->getSalesChannelContext()->getSalesChannelId(),
-                $event->getContext()
-            );
-        } catch (\Throwable $e) {
-            $this->logger->error('Could not get an API client for saleschannel', [
-                'salesChannelId' => $event->getSalesChannelContext()->getSalesChannelId(),
-                'exception' => $e,
-            ]);
-            return;
-        }
-
         $address = $event->getPage()->getCart()->getDeliveries()->first()->getLocation()->getAddress();
 
-        $this->logger->debug('Getting nearest pickup points for address', [
-            'address' => $address,
-        ]);
-
-        try {
-            $locationRequest = new GetNearestLocations($address->getCountry()->getIso(), new Location($address->getZipcode()));
-            $locationResponse = $apiClient->getNearestLocations($locationRequest);
-        } catch (\Throwable $e) {
-            $this->logger->error('Could not fetch nearest pickup points', [
-                'exception' => $e->getMessage(),
-                'address' => $address
-            ]);
-            return;
-        }
-
-        $locationsResult = $locationResponse->getGetLocationsResult();
-
-        if (!$locationsResult instanceof GetLocationsResult) {
-            $this->logger->error('Get Nearest Locations: API returned an unexpected result', [
-                //'result' => $locationsResult
-            ]);
-            return;
-        }
-
-        $this->logger->debug('Fetched nearest pickup points for address', [
-            'address' => $address,
-            //'result' => $locationsResult,
-        ]);
-
+        $client = $this->clientFactory->createClientForSalesChannel($event->getSalesChannelContext()->getSalesChannelId(), $event->getContext());
         $config = $this->configService->getConfiguration($event->getSalesChannelContext()->getSalesChannelId(), $event->getContext());
 
-        $pickupPoints = new ArrayStruct();
-        $locationCode = null;
-        foreach ($locationsResult->getResponseLocation() as $i => $responseLocation) {
-            if (is_null($locationCode)) {
-                $locationCode = $responseLocation->getLocationCode();
-            }
+        $shipmentDates = DTOBuilder::buildShipmentDateDTO($config);
+        $recipientAddress = DTOBuilder::buildAddressDTOFromAddressEntity($address);
 
-            if ($i >= $config->getPickupPointsNumberOfChoices()) {
-                break;
-            }
-
-            // Note: TerminalType is one of several fields no longer used by the API and will always be null.
-            // We're abusing it to set a constant for use in the template.
-            $responseLocation->setTerminalType(Defaults::PICKUP_POINT_TYPE_STORE);
-
-            if($responseLocation->getAddress()->getHouseNrExt() === 'PBA') {
-                $responseLocation->getAddress()->setHouseNrExt('');
-                $responseLocation->setTerminalType(Defaults::PICKUP_POINT_TYPE_PBA);
-            }
-
-            $pickupPoints->set($responseLocation->getId(), $responseLocation);
-        }
-
-        if (!$event->getPage()->getCart()->hasExtensionOfType(CartService::EXTENSION, ArrayStruct::class)) {
-            $event->getPage()->setCart($this->cartService->addData([
-                'pickupPointLocationCode' => (int)$locationCode,
-            ], $event->getSalesChannelContext()));
-        }
+        $locations = $client->getPickupLocations($recipientAddress, $shipmentDates);
 
         $existingLocationCode = $this->cartService->getByKey('pickupPointLocationCode', $event->getSalesChannelContext());
+        $availableLocationCodes = $locations->map(fn(PickupLocationDTO $location) => $location->getId());
 
-        $availableLocationCodes = array_map(function ($location) {
-            /** @var ResponseLocation $location */
-            return $location->getLocationCode();
-        }, $pickupPoints->all());
-
-        if (!in_array($existingLocationCode, $availableLocationCodes)) {
-            $event->getPage()->setCart($this->cartService->addData([
-                'pickupPointLocationCode' => (int)$locationCode,
-            ], $event->getSalesChannelContext()));
+        if (is_null($existingLocationCode) || !in_array($existingLocationCode, $availableLocationCodes)) {
+            $locationCode = $locations->first()->getId();
+            $event->getPage()->setCart(
+                $this->cartService->addData(
+                    [
+                        'pickupPointLocationCode' => (int)$locationCode,
+                    ],
+                    $event->getSalesChannelContext()
+                )
+            );
         }
 
-        $this->logger->debug('Setting closest pickup points', [
-            //'pickupPoints' => $pickupPoints,
-        ]);
-
-        $event->getSalesChannelContext()->getShippingMethod()->addExtension('postnl_pickup', $pickupPoints);
+        $event->getSalesChannelContext()->getShippingMethod()->addExtension(
+            'postnl_pickup',
+            new ArrayStruct($locations->slice(0, $config->getPickupPointsNumberOfChoices())->getItems())
+        );
     }
 
-    protected function handleMailbox(CheckoutConfirmPageLoadedEvent $event): void
-    {
-    }
+    protected function handleMailbox(CheckoutConfirmPageLoadedEvent $event): void {}
 }
