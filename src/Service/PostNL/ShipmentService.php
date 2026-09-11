@@ -20,6 +20,7 @@ use PostNL\Shopware6\Service\PostNL\Delivery\DeliveryType;
 use PostNL\Shopware6\Service\PostNL\Delivery\Zone\Zone;
 use PostNL\Shopware6\Service\PostNL\Factory\ApiFactory;
 use PostNL\Shopware6\Service\PostNL\Label\Extractor\LabelExtractorInterface;
+use PostNL\Shopware6\Service\PostNL\Label\Label;
 use PostNL\Shopware6\Service\PostNL\Label\LabelInterface;
 use PostNL\Shopware6\Service\PostNL\Product\ProductService;
 use PostNL\Shopware6\Service\Shopware\ConfigService;
@@ -128,7 +129,7 @@ class ShipmentService extends AbstractShipmentService
      */
     public function shipOrders(OrderCollection $orders, bool $confirm, Context $context): LabelInterface
     {
-        $labels = new LabelCollection();
+        $labels = [];
 
         // Yes, this should be getSalesChannelIds.
         foreach (array_unique(array_values($orders->getSalesChannelIs())) as $salesChannelId) {
@@ -142,12 +143,12 @@ class ShipmentService extends AbstractShipmentService
                 );
 
                 foreach ($response as $label) {
-                    $labels->add($label);
+                    $labels[] = new Label($label->getContent(), $label->getBarcode() ?? '', 'pdf');
                 }
             }
         }
 
-        return $this->mergeLabels($labels, $config->getPrinterFile(), $pdfLabelFormat);
+        return $this->mergeLabels($labels, 'pdf');
     }
 
     /**

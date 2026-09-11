@@ -88,8 +88,6 @@ class DTOBuilder
             productCode: $product->getProductCodeDelivery(),
             statedAddressOnly: $product->getHomeAlone() ?: null,
             returnWhenNotHome: $product->getReturnIfNotHome() ?: null,
-            adrLq: null,
-            registered: true,
             ageCheck: $product->getAgeCheck() ? AgeCheck::Age18Plus : null,
             confirmation: $product->getSignature() ? ConfirmationType::Signature : null,
         );
