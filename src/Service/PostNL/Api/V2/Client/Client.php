@@ -10,7 +10,6 @@ use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\AddressDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ContactDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\InternationalShipmentDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\LabelSettingsDTO;
-use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ReturnOptionsDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentDateDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentItemDTO;
@@ -49,7 +48,6 @@ class Client implements ClientInterface
         array                     $shipmentItemDTOs,
         LabelSettingsDTO          $labelSettingsDTO = new LabelSettingsDTO(),
         ?InternationalShipmentDTO $internationalShipmentDTO = null,
-        ?ReturnOptionsDTO         $returnOptionsDTO = null,
     ): LabelCollection
     {
         if (!$this->shipmentService instanceof ShipmentService) {
@@ -65,7 +63,6 @@ class Client implements ClientInterface
             $shipmentItemDTOs,
             $labelSettingsDTO,
             $internationalShipmentDTO,
-            $returnOptionsDTO,
         );
     }
 

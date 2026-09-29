@@ -27,7 +27,6 @@ use PostNL\Shopware6\Service\Shopware\ConfigService;
 use PostNL\Shopware6\Service\Shopware\DataExtractor\OrderDataExtractor;
 use PostNL\Shopware6\Service\Shopware\OrderService;
 use PostNL\Shopware6\Struct\Attribute\OrderAttributeStruct;
-use PostNL\Shopware6\Struct\Config\ReturnOptionsStruct;
 use Shopware\Core\Checkout\Document\DocumentEntity;
 use Shopware\Core\Checkout\Document\Renderer\InvoiceRenderer;
 use Shopware\Core\Checkout\Order\Aggregate\OrderLineItem\OrderLineItemEntity;
@@ -269,12 +268,6 @@ class ShipmentService extends AbstractShipmentService
             default => null,
         };
 
-        /** Getting errors that didn't show up during testing, disabled for now. */
-        $returnOptions = match($config->getReturnOptions()->getType()) {
-//            ReturnOptionsStruct::T_LABEL_IN_THE_BOX => DTOBuilder::buildReturnOptionsDTO($config),
-            default => null,
-        };
-
         return $client->createShipment(
             shipmentDTO: $shipment,
             senderAddressDTO: $senderAddress,
@@ -284,7 +277,6 @@ class ShipmentService extends AbstractShipmentService
             shipmentItemDTOs: $shipmentItems,
             labelSettingsDTO: $labelSettings,
             internationalShipmentDTO: $internationalShipment,
-            returnOptionsDTO: $returnOptions,
         );
     }
 }

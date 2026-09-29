@@ -412,11 +412,6 @@ class ConfigStruct extends AttributeStruct
         return $this->pickupPointsNumberOfChoices;
     }
 
-    public function getReturnOptions(): ReturnOptionsStruct
-    {
-        return $this->returnOptions;
-    }
-    
     //=========================================================================================================
 
     /**

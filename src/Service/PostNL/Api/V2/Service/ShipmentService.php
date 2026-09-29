@@ -19,8 +19,6 @@ use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\AddressDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ContactDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\InternationalShipmentDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\LabelSettingsDTO;
-use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ReturnOption\LabelInTheBox;
-use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ReturnOptionsDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentItemDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentOptionsDTO;
@@ -57,7 +55,6 @@ class ShipmentService
         array                     $shipmentItemDTOs,
         LabelSettingsDTO          $labelSettingsDTO = new LabelSettingsDTO(),
         ?InternationalShipmentDTO $internationalShipmentDTO = null,
-        ?ReturnOptionsDTO         $returnOptionsDTO = null,
     ): LabelCollection
     {
         if (!$shipmentDTO->isCreateLabel()) {
@@ -72,7 +69,6 @@ class ShipmentService
 
         if(Zone::isDomestic($recipientAddressDTO->getCountryIso())) {
             $this->hydratePickupPoint($shipment, $shipmentDTO);
-            $this->hydrateReturnOptions($shipment, $returnOptionsDTO);
             $this->hydrateInsurance($shipment, $shipmentOptionsDTO);
         }
         else if ($internationalShipmentDTO !== null) {
@@ -86,7 +82,7 @@ class ShipmentService
 
         $response = $this->client->generateLabel($shipment, $printerType, $shipmentDTO->isPreAnnounce());
 
-        return $this->transformResponse($response, $returnOptionsDTO);
+        return $this->transformResponse($response);
     }
 
     protected function buildShipment(
@@ -311,53 +307,8 @@ class ShipmentService
         $shipment->setCustoms($customs);
     }
 
-    protected function hydrateReturnOptions(
-        Shipment          $shipment,
-        ?ReturnOptionsDTO $returnOptionsDTO = null,
-    ): void
-    {
-        if ($returnOptionsDTO === null) {
-            return;
-        }
-
-        if($returnOptionsDTO->getBarcode() === null) {
-            throw new \Exception('Return barcode is required for V2 API');
-        }
-
-        $shipment->setReturnBarcode($returnOptionsDTO->getBarcode());
-
-        $returnAddress = new Address();
-        $returnAddress->setAddressType('08');
-        $returnAddress->setCountrycode($returnOptionsDTO->getAddress()->getCountryIso());
-        $returnAddress->setZipcode($returnOptionsDTO->getAddress()->getPostalCode());
-        $returnAddress->setCity($returnOptionsDTO->getAddress()->getCity());
-        $returnAddress->setStreet($returnOptionsDTO->getAddress()->getStreet());
-        $returnAddress->setHouseNr($returnOptionsDTO->getAddress()->getHouseNumber());
-        $returnAddress->setHouseNrExt($returnOptionsDTO->getAddress()->getHouseNumberAddition());
-        $returnAddress->setCompanyName($returnOptionsDTO->getAddress()->getCompanyName());
-
-        $shipment->setAddresses(
-            [
-                ...$shipment->getAddresses(),
-                $returnAddress,
-            ]
-        );
-
-        $shipment->setProductOptions(
-            [
-                ...$shipment->getProductOptions() ?? [],
-                new ProductOption('191', '001'), // 35 day return period
-                ...match (true) {
-                    $returnOptionsDTO->getOption() instanceof LabelInTheBox => [new ProductOption('152', '028')],
-                    default => [],
-                },
-            ]
-        );
-    }
-
     protected function transformResponse(
         GenerateLabelResponse $response,
-        ?ReturnOptionsDTO $returnOptionsDTO = null,
     ): LabelCollection
     {
         $responseShipment = $response->getResponseShipments()[0];
@@ -368,11 +319,7 @@ class ShipmentService
         foreach($responseShipment->getLabels() as $responseLabel) {
             $labels->add(
                 item: new LabelDTO(
-                    barcode: match($responseLabel->getLabeltype()) {
-                        "Label" => $barcode,
-                        "Return Label" => $returnOptionsDTO->getBarcode(),
-                        default => null,
-                    },
+                    barcode: $barcode,
                     content: $responseLabel->getContent(),
                     outputType: match($responseLabel->getOutputType()) {
                         default => LabelOutputType::PDF,

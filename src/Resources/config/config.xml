@@ -394,16 +394,6 @@
     </card>
 
     <card>
-        <title>Returns</title>
-        <title lang="de-DE">Rücksendung</title>
-        <title lang="nl-NL">Retouren</title>
-
-        <component name="postnl-config-return-options">
-            <name>returnOptions</name>
-        </component>
-    </card>
-
-    <card>
         <title>Label Format</title>
         <title lang="de-DE">Etikett Format</title>
         <title lang="nl-NL">Labelformaat</title>

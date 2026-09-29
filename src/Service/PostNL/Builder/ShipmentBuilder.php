@@ -26,7 +26,6 @@ use PostNL\Shopware6\Service\Shopware\DataExtractor\OrderDataExtractor;
 use PostNL\Shopware6\Service\Shopware\OrderService;
 use PostNL\Shopware6\Struct\Attribute\OrderAttributeStruct;
 use PostNL\Shopware6\Struct\Attribute\OrderReturnAttributeStruct;
-use PostNL\Shopware6\Struct\Config\ReturnOptionsStruct;
 use PostNL\Shopware6\Struct\TimeframeStruct;
 use Psr\Log\LoggerInterface;
 use Shopware\Core\Checkout\Document\DocumentEntity;
@@ -121,68 +120,6 @@ class ShipmentBuilder
         $shipment->setDeliveryAddress('01');
         $shipment->setProductCodeDelivery($product->getProductCodeDelivery());
         $shipment->setReference('Order ' . $order->getOrderNumber());
-
-
-        //= Returns - Not smart return ====
-        $returnOptions = $config->getReturnOptions();
-        $returnCustomerCode = $config->getReturnAddress()->getReturnCustomerCode();
-        $returnCountryCode = $config->getReturnAddress()->getCountrycode();
-        
-        //== Returns - Label in the Box ====
-        if(
-            !empty($returnCustomerCode) &&
-            !$context->hasState(OrderReturnAttributeStruct::S_SMART_RETURN) &&
-            $returnOptions->getType() === ReturnOptionsStruct::T_LABEL_IN_THE_BOX &&
-            in_array($product->getDestinationZone(), [Zone::NL, Zone::BE])
-        ) {
-
-            //Next 2 lines are a temp fix for non usage of returncode in SDK 2/3
-            $originalCustomerCode = $apiClient->getCustomer()->getCustomerCode();
-            $apiClient->getCustomer()->setCustomerCode($returnCustomerCode);
-
-            $returnBarcode = $apiClient->generateBarcode(
-                '3S',
-                $returnCustomerCode,
-                null,
-                strtoupper($returnCountryCode) === 'BE'
-            );
-
-            //Rest of the fix for the usage of returncode 3/3
-            $apiClient->getCustomer()->setCustomerCode($originalCustomerCode);
-
-            $shipment->setReturnBarcode($returnBarcode);
-
-            $addresses[] = $this->buildReturnAddress($order, $context);
-
-            $this->orderService->updateOrderCustomFields(
-                $order->getId(),
-                [
-                    'returnOptions' => [
-                        ReturnOptionsStruct::T_LABEL_IN_THE_BOX => true
-                    ]
-                ],
-                $context
-            );
-        }
-
-        //== Returns - Shipment and return ====
-        if(
-            !empty($returnCustomerCode) &&
-            !$context->hasState(OrderReturnAttributeStruct::S_SMART_RETURN) &&
-            $returnOptions->getType() === ReturnOptionsStruct::T_SHIPMENT_AND_RETURN &&
-            in_array($product->getDestinationZone(), [Zone::NL, Zone::BE]) &&
-            in_array($returnCountryCode, [Zone::NL, Zone::BE])
-        ) {
-            $this->orderService->updateOrderCustomFields(
-                $order->getId(),
-                [
-                    'returnOptions' => [
-                        ReturnOptionsStruct::T_SHIPMENT_AND_RETURN => $returnOptions->isAllowImmediateShipmentAndReturn()
-                    ]
-                ],
-                $context
-            );
-        }
 
         //= Returns - Smart return ====
         if($context->hasState(OrderReturnAttributeStruct::S_SMART_RETURN)) {
@@ -435,30 +372,6 @@ class ShipmentBuilder
             if($timeframe->hasOption('Evening')) {
                 // TODO improve this
                 $productOptions[] = new ProductOption('118', '006');
-            }
-        }
-
-        $returnOptions = $config->getReturnOptions();
-
-        if(!$context->hasState(OrderReturnAttributeStruct::S_SMART_RETURN)) {
-            $productOptions[] = new ProductOption('191', '001');
-
-            if(
-                $returnOptions->getType() === ReturnOptionsStruct::T_LABEL_IN_THE_BOX &&
-                in_array($product->getDestinationZone(), [Zone::NL])
-            ) {
-                $productOptions[] = new ProductOption('152', '028');
-            }
-
-            if(
-                $returnOptions->getType() === ReturnOptionsStruct::T_SHIPMENT_AND_RETURN &&
-                in_array($product->getDestinationZone(), [Zone::NL, Zone::BE])
-            ) {
-                $productOptions[] = new ProductOption('152', '026');
-
-                if(!$returnOptions->isAllowImmediateShipmentAndReturn()) {
-                    $productOptions[] = new ProductOption('191', '004');
-                }
             }
         }
 

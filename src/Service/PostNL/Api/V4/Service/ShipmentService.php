@@ -17,7 +17,6 @@ use Postnl\Sdk\Enums\Payload\LabelPageOrientation;
 use Postnl\Sdk\Enums\Payload\LabelResolution as PostnlLabelResolution;
 use Postnl\Sdk\Enums\Payload\MinimalAgeCheck;
 use Postnl\Sdk\Enums\Payload\ReceiverType;
-use Postnl\Sdk\Enums\Payload\ReturnPeriod;
 use Postnl\Sdk\Enums\Payload\ShipmentType as PostnlShipmentType;
 use Postnl\Sdk\Enums\Payload\TransactionCode as PostnlTransactionCode;
 use Postnl\Sdk\RequestData\V4\Address;
@@ -34,7 +33,6 @@ use Postnl\Sdk\RequestData\V4\RequestShippingItem;
 use Postnl\Sdk\RequestData\V4\Services;
 use Postnl\Sdk\RequestData\V4\ShipmentDelivery\DeliveryLocation;
 use Postnl\Sdk\RequestData\V4\ShipmentDelivery\ShipmentDeliveryRequest;
-use Postnl\Sdk\RequestData\V4\ShipmentDelivery\ShipmentReturnOptions;
 use Postnl\Sdk\RequestData\V4\ShipmentParty;
 use Postnl\Sdk\Service\Confirming\Response\ConfirmingResponseInterface;
 use Postnl\Sdk\Service\Labelling\Response\LabellingResponseInterface;
@@ -43,7 +41,6 @@ use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\AddressDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ContactDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\InternationalShipmentDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\LabelSettingsDTO;
-use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ReturnOptionsDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentItemDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentOptionsDTO;
@@ -83,7 +80,6 @@ class ShipmentService
         array                     $shipmentItemDTOs,
         LabelSettingsDTO          $labelSettingsDTO = new LabelSettingsDTO(),
         ?InternationalShipmentDTO $internationalShipmentDTO = null,
-        ?ReturnOptionsDTO         $returnOptionsDTO = null,
     ): LabelCollection
     {
         $request = $this->buildShipment($shipmentDTO, $senderAddressDTO, $recipientAddressDTO, $contactDTO);
@@ -92,7 +88,6 @@ class ShipmentService
 
         if (Zone::isDomestic($recipientAddressDTO->getCountryIso())) {
             $this->hydratePickupPoint($request, $shipmentDTO);
-            $this->hydrateReturnOptions($request, $returnOptionsDTO);
             $this->hydrateServices($request, $shipmentOptionsDTO);
         }
         else if ($internationalShipmentDTO !== null) {
@@ -338,33 +333,6 @@ class ShipmentService
         );
     }
 
-    protected function hydrateReturnOptions(
-        ShipmentDeliveryRequest $request,
-        ?ReturnOptionsDTO       $returnOptionsDTO = null,
-    ): void
-    {
-        if ($returnOptionsDTO === null) {
-            return;
-        }
-
-        $request->returnOptions(
-            returnOptions: new ShipmentReturnOptions(
-                returnBarcode: $returnOptionsDTO->getBarcode(),
-                returnPeriod: ReturnPeriod::IN_35_DAYS,
-                returnAddress: new Address(
-                    countryIso: Country::fromValue($returnOptionsDTO->getAddress()->getCountryIso()),
-                    houseNumber: $returnOptionsDTO->getAddress()->getHouseNumber(),
-                    postalCode: $returnOptionsDTO->getAddress()->getPostalCode(),
-                    companyName: $returnOptionsDTO->getAddress()->getCompanyName(),
-                    departmentName: $returnOptionsDTO->getAddress()->getDepartmentName(),
-                    street: $returnOptionsDTO->getAddress()->getStreet(),
-                    houseNumberAddition: $returnOptionsDTO->getAddress()->getHouseNumberAddition(),
-                    city: $returnOptionsDTO->getAddress()->getCity(),
-                    addressLine: $returnOptionsDTO->getAddress()->getFullAddress(),
-                ),
-            )
-        );
-    }
 
     protected function transformResponse(
         LabellingResponseInterface|ShipmentDeliveryResponseInterface|ConfirmingResponseInterface $response,
