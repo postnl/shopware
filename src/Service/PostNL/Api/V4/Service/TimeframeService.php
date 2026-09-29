@@ -50,6 +50,7 @@ class TimeframeService
             receiverAddress: new Address(
                 countryIso: Country::fromValue($recipientAddressDTO->getCountryIso()),
                 postalCode: $recipientAddressDTO->getPostalCode(),
+                street: $recipientAddressDTO->getFullAddress(),
                 city: $recipientAddressDTO->getCity(),
             ),
             services: array_map(

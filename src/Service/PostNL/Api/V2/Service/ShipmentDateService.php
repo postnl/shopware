@@ -54,6 +54,18 @@ class ShipmentDateService
             $shipmentDateDTO->getHandoverDays()
         );
 
+        $deliveryWindows = array_filter(
+            $shipmentDateDTO->getDeliveryWindows(),
+            fn(DeliveryWindow $deliveryWindow) => match($deliveryWindow) {
+                DeliveryWindow::DayTime => true,
+                DeliveryWindow::Evening,
+                DeliveryWindow::Guaranteed_1000,
+                DeliveryWindow::Guaranteed_1200,
+                DeliveryWindow::Guaranteed_1700 => $receiverAddressDTO->getCountryIso() === 'NL',
+                default => false,
+            }
+        );
+
         $deliveryOptions = array_map(
             fn(DeliveryWindow $deliveryWindow) => match ($deliveryWindow) {
                 DeliveryWindow::DayTime => 'Daytime',
@@ -62,7 +74,7 @@ class ShipmentDateService
                 DeliveryWindow::Guaranteed_1200 => 'Noon',
                 DeliveryWindow::Guaranteed_1700 => 'Afternoon',
             },
-            $shipmentDateDTO->getDeliveryWindows()
+            $deliveryWindows
         );
 
         $request = new GetDeliveryDate(
