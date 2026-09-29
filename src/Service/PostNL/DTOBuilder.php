@@ -8,8 +8,6 @@ use PostNL\Shopware6\Defaults;
 use PostNL\Shopware6\Entity\Product\ProductEntity;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\AddressDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\LabelSettingsDTO;
-use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ReturnOption\LabelInTheBox;
-use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ReturnOptionsDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentDateDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentItemDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentOptionsDTO;
@@ -20,7 +18,6 @@ use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelOrientation;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelOutputType;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelResolution;
 use PostNL\Shopware6\Struct\Config\ConfigStruct;
-use PostNL\Shopware6\Struct\Config\ReturnAddressStruct;
 use PostNL\Shopware6\Struct\Config\SenderAddressStruct;
 use Shopware\Core\Checkout\Customer\Aggregate\CustomerAddress\CustomerAddressEntity;
 use Shopware\Core\Checkout\Order\Aggregate\OrderAddress\OrderAddressEntity;
@@ -102,30 +99,6 @@ class DTOBuilder
             hsCode: $item->getPayloadValue(Defaults::LINEITEM_PAYLOAD_TARIFF_KEY) ?? $config->getFallbackHSCode() ?? '0000000000',
             countryOfOrigin: $item->getPayloadValue(Defaults::LINEITEM_PAYLOAD_ORIGIN_KEY) ?? $config->getSenderAddress()->getCountrycode(),
             value: $item->getPrice()->getTotalPrice(),
-        );
-    }
-
-    public static function buildReturnOptionsDTO(ConfigStruct $config)
-    {
-        $returnAddress = $config->getReturnAddress();
-        $address = new AddressDTO(
-            countryIso: $returnAddress->getCountrycode(),
-            postalCode: $returnAddress->getZipcode(),
-            city: $returnAddress->getCity(),
-            companyName: $returnAddress->getCompanyName(),
-        );
-
-        if($returnAddress->getCountrycode() === 'NL' && !$returnAddress->isUseHomeAddress()) {
-            $address->setFullAddress($returnAddress->getStreet());
-        } else {
-            $address->setStreet($returnAddress->getStreet());
-            $address->setHouseNumber($returnAddress->getHouseNr());
-            $address->setHouseNumberAddition($returnAddress->getHouseNrExt());
-        }
-
-        return new ReturnOptionsDTO(
-            address: $address,
-            option: new LabelInTheBox(), // There's only one. Don't build this if don't need return label
         );
     }
 }

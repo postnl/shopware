@@ -141,8 +141,6 @@ class ConfigStruct extends AttributeStruct
 
     protected int $pickupPointsNumberOfChoices = 5;
 
-    protected ReturnOptionsStruct $returnOptions;
-
     //====================================================================================================
 
     /**
