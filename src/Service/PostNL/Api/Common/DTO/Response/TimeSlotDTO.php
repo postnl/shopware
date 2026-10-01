@@ -13,7 +13,7 @@ class TimeSlotDTO extends DataTransferObject
 
     public function __construct(
         protected \DateTimeInterface $from,
-        protected ?\DateTimeInterface $until = null,
+        protected ?\DateTimeInterface $until,
         protected DeliveryWindow $deliveryWindow,
         protected bool $isAvailable = false,
         protected ?string $unavailableReason = null,

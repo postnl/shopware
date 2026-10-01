@@ -132,8 +132,8 @@ class AddressDTO extends DataTransferObject
             return;
         }
 
-        $this->street ??= $matches['street'];
-        $this->houseNumber ??= $matches['houseNumber'];
-        $this->houseNumberAddition ??= $matches['houseNumberAddition'];
+        $this->street ??= $matches['street'] ?? null;
+        $this->houseNumber ??= $matches['houseNumber'] ?? null;
+        $this->houseNumberAddition ??= $matches['houseNumberAddition'] ?? null;
     }
 }
