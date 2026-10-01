@@ -18,7 +18,9 @@ class AddressDTO extends DataTransferObject
         protected ?string $city = null,
         protected ?string $companyName = null,
         protected ?string $departmentName = null,
-    ) {}
+    ) {
+        $this->parseFullAddress();
+    }
 
     public function getCountryIso(): string
     {
@@ -108,5 +110,30 @@ class AddressDTO extends DataTransferObject
     public function setDepartmentName(?string $departmentName): void
     {
         $this->departmentName = $departmentName;
+    }
+
+    protected function parseFullAddress(): void
+    {
+        if(!in_array(strtoupper($this->countryIso), ['NL', 'BE']))
+        {
+            return;
+        }
+
+        if(is_null($this->fullAddress)) {
+            return;
+        }
+
+        $address = trim(preg_replace('/\s+/', ' ', $this->fullAddress));
+
+        // Regex provided by Gemini for Dutch/Belgian addresses only.
+        $pattern = '/^(?P<street>.+?)\s+(?P<houseNumber>\d+[\s\/\-]*[a-zA-Z0-9]*(?:\s*(?:zwart|zw|rood|rd|hs|to|vlan))?)(?:\s+(?:bus|bte|box|boîte|apt|appartement|toev|toevoeging)\s*(?P<houseNumberAddition>.*))?$/iu';
+
+        if (!preg_match($pattern, $address, $matches)) {
+            return;
+        }
+
+        $this->street ??= $matches['street'];
+        $this->houseNumber ??= $matches['houseNumber'];
+        $this->houseNumberAddition ??= $matches['houseNumberAddition'];
     }
 }
