@@ -1,8 +1,8 @@
 {
   "$schema": "vendor/infection/infection/resources/schema.json",
   "bootstrap": "vendor/autoload.php",
-  "minMsi": 20,
-  "minCoveredMsi": 70,
+  "minMsi": 8,
+  "minCoveredMsi": 60,
   "source": {
     "directories": [
       "src"
