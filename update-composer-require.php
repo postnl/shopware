@@ -5,72 +5,100 @@ declare(strict_types=1);
 $output = new Output();
 $jsonFormatter = new JsonFormatter($output);
 
-$opts = getopt("", ['env::', 'shopware:', 'admin', 'storefront']);
+enum Env: string
+{
+    case DEV = 'dev';
+    case PROD = 'prod';
 
-if (!$opts) {
-    $output->error('No options set. Option "env" is required.');
-    return;
+    public function requireKey(): string
+    {
+        return match ($this) {
+            self::DEV => 'require-dev',
+            self::PROD => 'require',
+        };
+    }
+
+    public function name(): string
+    {
+        return match ($this) {
+            self::DEV => 'develop',
+            self::PROD => 'production',
+        };
+    }
 }
 
-// Get selected env
-switch ($opts['env']) {
-    case 'dev':
-    case 'develop':
-    case 'development':
-        $env = 'development';
-        $require = 'require-dev';
-        break;
-    case 'prod':
-    case 'production':
-        $env = 'production';
-        $require = 'require';
-        break;
+enum OutputColor: int
+{
+    case Black = 0;
+    case Red = 1;
+    case Green = 2;
+    case Yellow = 3;
+    case Blue = 4;
+    case Magenta = 5;
+    case Cyan = 6;
+    case White = 7;
+    case Default = 9;
+
+    public function foreground(): string
+    {
+        return '3' . $this->value;
+    }
+
+    public function background(): string
+    {
+        return '4' . $this->value;
+    }
 }
-
-if (!isset($require)) {
-    $output->error('Env needs to be one of: dev, develop, development, prod, production');
-    return;
-}
-
-// Get minimum Shopware version
-$shopware = '*';
-
-if (isset($opts['shopware'])) {
-    $shopware = (string)$opts['shopware'];
-}
-
-// Should admin package be added to require
-$requireAdmin = array_key_exists('admin', $opts);
-
-// Should storefront package be added to require
-$requireStorefront = array_key_exists('storefront', $opts);
 
 try {
+    $opts = getopt("", ['env::', 'shopware:', 'admin', 'storefront']);
+
+    if (!$opts) {
+        throw new \InvalidArgumentException('No options set. Option "env" is required.');
+    }
+
+    $env = match ($opts['env']) {
+        default => throw new \InvalidArgumentException('Env needs to be one of: dev, develop, development, prod, production'),
+        'dev', 'develop', 'development' => Env::DEV,
+        'prod', 'production' => Env::PROD,
+    };
+
+    // Get minimum Shopware version
+    $shopware = $opts['shopware'] ?? null;
+
+    // Should admin package be added to require
+    $requireAdmin = array_key_exists('admin', $opts);
+
+    // Should storefront package be added to require
+    $requireStorefront = array_key_exists('storefront', $opts);
+
     $composerContent = $jsonFormatter->read(__DIR__ . '/composer.json');
 
-    unset($composerContent['require']['shopware/core']);
-    unset($composerContent['require']['shopware/administration']);
-    unset($composerContent['require']['shopware/storefront']);
-    unset($composerContent['require-dev']['shopware/core']);
-    unset($composerContent['require-dev']['shopware/administration']);
-    unset($composerContent['require-dev']['shopware/storefront']);
+    unset($composerContent[Env::PROD->requireKey()]['shopware/core']);
+    unset($composerContent[Env::PROD->requireKey()]['shopware/administration']);
+    unset($composerContent[Env::PROD->requireKey()]['shopware/storefront']);
+    unset($composerContent[Env::DEV->requireKey()]['shopware/core']);
+    unset($composerContent[Env::DEV->requireKey()]['shopware/administration']);
+    unset($composerContent[Env::DEV->requireKey()]['shopware/storefront']);
 
-    if (empty($composerContent['require'])) {
-        unset($composerContent['require']);
+    if (empty($composerContent[Env::PROD->requireKey()])) {
+        unset($composerContent[Env::PROD->requireKey()]);
     }
 
-    if (empty($composerContent['require-dev'])) {
-        unset($composerContent['require-dev']);
+    if (empty($composerContent[Env::DEV->requireKey()])) {
+        unset($composerContent[Env::DEV->requireKey()]);
     }
 
-    $composerContent[$require]['shopware/core'] = $shopware;
+    if ($shopware) {
+        $composerContent[$env->requireKey()]['shopware/core'] = (string)$shopware;
+    }
 
     if ($requireAdmin) {
-        $composerContent[$require]['shopware/administration'] = "*";
+        $composerContent[$env->requireKey()]['shopware/administration'] = "*";
     }
 
     if ($requireStorefront) {
-        $composerContent[$require]['shopware/storefront'] = "*";
+        $composerContent[$env->requireKey()]['shopware/storefront'] = "*";
     }
 
     $jsonFormatter->write(
@@ -89,13 +117,20 @@ try {
                 "autoload-dev",
                 "require",
                 "require-dev",
+                "repositories",
                 "scripts",
                 "config",
             ]
         )
     );
 
-    $output->success(sprintf('Switched composer.json to %s requiring Shopware version %s', $env, $shopware));
+    $output->success(
+        sprintf(
+            "%s %s",
+            sprintf('Switched composer.json to %s', $env->name()),
+            $shopware ? sprintf('requiring Shopware version %s', $shopware) : '',
+        )
+    );
 }
 catch (\Exception $e) {
     $output->error($e->getMessage());
@@ -171,62 +206,74 @@ class JsonFormatter
 
 class Output
 {
-    const COLORS = [
-        'black'   => 0,
-        'red'     => 1,
-        'green'   => 2,
-        'yellow'  => 3,
-        'blue'    => 4,
-        'magenta' => 5,
-        'cyan'    => 6,
-        'white'   => 7,
-        'default' => 9,
-    ];
-
-    public function info($text)
+    /**
+     * @param string|string[] $text
+     */
+    public function info(string|array $text): void
     {
-        $this->writeLn($this->createBlock([$text]), self::COLORS['black'], self::COLORS['cyan']);
+        $this->writeLn($this->createBlock($text), OutputColor::Black, OutputColor::Cyan);
         $this->writeLn();
     }
 
-    public function success($text)
+    /**
+     * @param string|string[] $text
+     */
+    public function success(string|array $text): void
     {
-        $this->writeLn($this->createBlock([$text]), self::COLORS['black'], self::COLORS['green']);
+        $this->writeLn($this->createBlock($text), OutputColor::Black, OutputColor::Green);
         $this->writeLn();
     }
 
-    public function warn($text)
+    /**
+     * @param string|string[] $text
+     */
+    public function warn(string|array $text): void
     {
-        $this->writeLn($this->createBlock([$text]), self::COLORS['black'], self::COLORS['yellow']);
+        $this->writeLn($this->createBlock($text), OutputColor::Black, OutputColor::Yellow);
         $this->writeLn();
     }
 
-    public function error($text)
+    /**
+     * @param string|string[] $text
+     */
+    public function error(string|array $text): void
     {
-        $this->writeLn($this->createBlock([$text]), self::COLORS['white'], self::COLORS['red']);
+        $this->writeLn($this->createBlock($text), OutputColor::White, OutputColor::Red);
         $this->writeLn();
     }
 
-    public function writeLn($messages = "", $fg = self::COLORS['default'], $bg = self::COLORS['default'])
+    /**
+     * @param string|string[] $messages
+     */
+    public function writeLn(
+        string|array $messages = "",
+        OutputColor  $foregroundColor = OutputColor::Default,
+        OutputColor  $backgroundColor = OutputColor::Default
+    ): void
     {
-        if (!is_iterable($messages)) {
+        if (!is_array($messages)) {
             $messages = [$messages];
         }
 
-        $fg = '3' . $fg;
-        $bg = '4' . $bg;
-
         foreach ($messages as $message) {
-            echo sprintf("\033[%s;%sm%s\033[0m%s", $fg, $bg, $message, PHP_EOL);
+            echo sprintf("\033[%s;%sm%s\033[0m%s", $foregroundColor->foreground(), $backgroundColor->background(), $message, PHP_EOL);
         }
     }
 
-    public function createBlock(iterable $messages, int $indentLength = 2)
+    /**
+     * @param string|string[] $messages
+     * @return string[]
+     */
+    public function createBlock(string|array $messages = "", int $indentLength = 2): array
     {
         $lines = [];
         $lineLength = 80;
 
         $lineIndentation = str_repeat(' ', $indentLength);
+
+        if (!is_iterable($messages)) {
+            $messages = [$messages];
+        }
 
         foreach ($messages as $message) {
             $messageLineLength = $lineLength - ($indentLength * 2);
