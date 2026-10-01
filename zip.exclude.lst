@@ -2,18 +2,21 @@
 */.git*
 */.exports/*
 */.reports/*
-*/tests*
+*/bin/*
+*/tests/*
 
 */.editorconfig
-*/.infection.json
-*/.php_cs.php
+*/.php-cs-fixer.php
 */.phpstan*.neon
+*/infection.json5
 */makefile
+*/php-scoper.*
 */phpinsights.php
 */phpunit*
 */phpunuhi.xml
 */update-composer-require.php
 */zip.*.lst
 
+*administration/.tmp*
 *administration/node_modules*
 *storefront/node_modules*

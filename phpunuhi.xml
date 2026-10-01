@@ -5,7 +5,7 @@
     <translations>
         <set name="Admin components">
             <format>
-                <json indent="2"/>
+                <json indent="2" eol-last="true"/>
             </format>
             <locales basePath="./src/Resources/app/administration/src/module/postnl-order/snippet">
                 <locale name="en-GB" base="true">%base_path%/en-GB.json</locale>
@@ -16,7 +16,7 @@
 
         <set name="Storefront JSON">
             <format>
-                <json indent="2" sort="true"/>
+                <json indent="2" sort="true" eol-last="true"/>
             </format>
             <locales basePath="./src/Resources/snippet">
                 <locale name="en-GB" base="true">%base_path%/en_GB/storefront.en-GB.json</locale>

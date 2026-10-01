@@ -1,10 +1,20 @@
 parameters:
-  level: 1
+  level: 7
+  phpVersion: 80200
   paths:
     - ./src
-  excludes_analyse:
+  reportUnmatchedIgnoredErrors: false
+  treatPhpDocTypesAsCertain: false
+  excludePaths:
+    - ./src/Service/Monolog
+  bootstrapFiles:
+    - ./../../../vendor/autoload.php
 
-services:
-    - class: PostNL\Shopware6\PHPStan\Rules\NoManufacturerRule
-      tags:
-        - phpstan.rules.rule
+  ignoreErrors:
+    -
+      identifiers:
+        - trait.unused
+
+rules:
+  - PostNL\Shopware6\PHPStan\Rules\StrictTypeRule
+  - PostNL\Shopware6\PHPStan\Rules\NoManufacturerRule

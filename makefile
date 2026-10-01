@@ -26,6 +26,7 @@ dev: ## Installs all dev dependencies
 
 clean: ## Cleans all dependencies
 	rm -rf vendor
+	rm -rf .exports | true
 	rm -rf .reports | true
 	@make clean-node
 
@@ -35,51 +36,54 @@ clean-node: ## Removes node_modules
 
 # ------------------------------------------------------------------------------------------------------------
 
-insights: ## Starts the PHPInsights Analyser
-	@php vendor/bin/phpinsights analyse --no-interaction
-
-csfix: ## Starts the PHP CS Fixer
-	@php vendor/bin/php-cs-fixer fix --config=./.php_cs.php --dry-run
-
-phpcheck: ## Starts the PHP syntax checks
+php-syntax-check: ## Starts the PHP syntax checks
 	@find . -name '*.php' -not -path "./vendor/*" -not -path "./tests/*" | xargs -n 1 -P4 php -l
 
-phpmin: ## Starts the PHP compatibility checks
-	@php vendor/bin/phpcs -p --standard=PHPCompatibility --extensions=php --runtime-set testVersion 7.4 ./src
+php-cs: ## Starts the PHP CodeSniffer compatibility checks
+	@php vendor/bin/phpcs -s -p --standard=PHPCompatibility --extensions=php --runtime-set testVersion 8.2-8.5 ./src --exclude=PHPCompatibility.FunctionUse.ArgumentFunctionsReportCurrentValue
+
+php-cs-fix: ## Starts the PHP Coding Standards Fixer
+	@php vendor/bin/php-cs-fixer fix --config=./.php-cs-fixer.php
+
+phpinsights: ## Starts the PHPInsights Analyser
+	@php vendor/bin/phpinsights analyse --no-interaction
 
 phpstan: ## Starts the PHPStan Analyser
 	@php vendor/bin/phpstan analyse -c ./.phpstan.neon
-#   @php vendor/bin/phpstan analyse -c ./.phpstan.lvl8.neon
 
 phpunit: ## Starts all Unit Tests
 	@XDEBUG_MODE=coverage php vendor/bin/phpunit --configuration=phpunit.xml
 
 infection: ## Starts all Infection/Mutation tests
-	@XDEBUG_MODE=coverage php vendor/bin/infection --configuration=./.infection.json
+	@XDEBUG_MODE=coverage php vendor/bin/infection --configuration=./infection.json5 --with-uncovered
 
 infection-covered: ## Starts covered Infection/Mutation tests
-	@XDEBUG_MODE=coverage php vendor/bin/infection --configuration=./.infection.json --only-covered
+	@XDEBUG_MODE=coverage php vendor/bin/infection --configuration=./infection.json5
 
-trans-validate: ## Tests and verifies all plugin snippets
+snippet-validate: ## Tests and verifies all plugin snippets
 	@php vendor/bin/phpunuhi validate --report-format=junit --report-output=./.reports/phpunuhi/junit.xml
 
-trans-export: ## Exports all snippets
+snippet-export: ## Exports all snippets
 	@php vendor/bin/phpunuhi export --dir=./.exports/phpunuhi
 
-trans-import: ## Imports translation sets
+snippet-import: ## Imports translation sets
 	@php vendor/bin/phpunuhi fix:structure
-	@php vendor/bin/phpunuhi import --set="Admin components" --file="./.exports/phpunuhi/Admin components.csv"
-	@make trans-validate
+	@for f in ./.exports/phpunuhi/*; do \
+		if [ -f "$$f" ]; then \
+			base=$$(basename "$$f"); \
+			php vendor/bin/phpunuhi import --set="$${base%.*}" --file="$$f"; \
+		fi; \
+	done
+	@make snippet-validate
 
 # ------------------------------------------------------------------------------------------------------------
 
 pr: ## Prepares everything for a Pull Request
 	@make dev
-	@make csfix
-	@make phpcheck -B
-	@make phpmin -B
+	@make php-syntax-check -B
+	@make php-cs -B
 	@make phpstan -B
-	@make trans-validate -B
+	@make snippet-validate -B
 
 build: ## Builds the package
 	@rm -rf src/Resources/app/storefront/dist/storefront

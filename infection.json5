@@ -1,8 +1,8 @@
 {
   "$schema": "vendor/infection/infection/resources/schema.json",
-  "bootstrap": "./phpunit.autoload.php",
-  "minMsi": 0,
-  "minCoveredMsi": 20,
+  "bootstrap": "vendor/autoload.php",
+  "minMsi": 20,
+  "minCoveredMsi": 70,
   "source": {
     "directories": [
       "src"
@@ -11,10 +11,11 @@
       "Resources"
     ]
   },
+  "logs": {
+    "html": "./.reports/infection.html",
+    "text": "./.reports/infection.log"
+  },
   "mutators": {
     "@default": true
-  },
-  "logs": {
-    "html": "./.reports/infection.html"
   }
 }

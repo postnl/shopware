@@ -13,6 +13,4 @@ src/Resources/app/storefront/node_modules
 src/Resources/app/administration/.tmp
 src/Resources/app/storefront/dist/storefront
 src/Resources/public/administration/
-
-**/*LICENSE.txt
-src/Resources/public/static/js/*
+src/Resources/public/
