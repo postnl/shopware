@@ -242,7 +242,10 @@ class ShipmentService extends AbstractShipmentService
         );
 
         $shipmentOptions = DTOBuilder::buildShipmentOptions($product);
-        $shipmentOptions->setDeliveryWindow(DeliveryWindow::from($orderAttributes->getTimeframe()['deliveryWindow']));
+
+        if(isset($orderAttributes->getTimeframe()['deliveryWindow'])) {
+            $shipmentOptions->setDeliveryWindow(DeliveryWindow::from($orderAttributes->getTimeframe()['deliveryWindow']));
+        }
 
         if ($product->getInsurance()) {
             $shipmentOptions->setInsuredValue($order->getAmountTotal());
