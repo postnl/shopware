@@ -5,7 +5,7 @@ namespace PostNL\Shopware6\Service\PostNL;
 use Firstred\PostNL\Exception\PostNLException;
 use Firstred\PostNL\PostNL;
 use PostNL\Shopware6\Service\Attribute\Factory\AttributeFactory;
-use PostNL\Shopware6\Service\PostNL\Api\Common\Client\ClientFactoryInterface;
+use PostNL\Shopware6\Service\PostNL\Factory\ClientFactory;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ContactDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\InternationalShipmentDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentDTO;
@@ -38,7 +38,7 @@ use Shopware\Core\Framework\Plugin\Exception\DecorationPatternException;
 class ShipmentService extends AbstractShipmentService
 {
     public function __construct(
-        protected ClientFactoryInterface  $clientFactory,
+        protected ClientFactory  $clientFactory,
 
         protected ApiFactory              $apiFactory,
         protected OrderDataExtractor      $orderDataExtractor,

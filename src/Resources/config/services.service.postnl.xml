@@ -13,6 +13,12 @@
             <argument type="service" id="postnl.logger"/>
         </service>
 
+        <service id="PostNL\Shopware6\Service\PostNL\Factory\ClientFactory">
+            <argument type="service" id="PostNL\Shopware6\Service\Shopware\ConfigService"/>
+            <argument type="service" id="PostNL\Shopware6\Service\PostNL\VersionProvider"/>
+            <argument type="service" id="postnl.logger"/>
+        </service>
+
         <service id="PostNL\Shopware6\Service\PostNL\LabelMailer">
             <argument type="service" id="Shopware\Core\Content\Mail\Service\MailService"/>
             <argument type="service" id="mail_template.repository"/>
@@ -44,7 +50,7 @@
         </service>
 
         <service id="PostNL\Shopware6\Service\PostNL\ShipmentService">
-            <argument type="service" id="PostNL\Shopware6\Service\PostNL\Api\V4\Client\ClientFactory"/>
+            <argument type="service" id="PostNL\Shopware6\Service\PostNL\Factory\ClientFactory"/>
 
             <argument type="service" id="PostNL\Shopware6\Service\PostNL\Factory\ApiFactory"/>
             <argument type="service" id="PostNL\Shopware6\Service\Shopware\DataExtractor\OrderDataExtractor"/>

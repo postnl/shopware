@@ -9,7 +9,7 @@ use Firstred\PostNL\Entity\Response\ResponseLocation;
 use Firstred\PostNL\Exception\InvalidArgumentException;
 use PostNL\Shopware6\Defaults;
 use PostNL\Shopware6\Service\Attribute\Factory\AttributeFactory;
-use PostNL\Shopware6\Service\PostNL\Api\Common\Client\ClientFactoryInterface;
+use PostNL\Shopware6\Service\PostNL\Factory\ClientFactory;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\TimeSlotDTO;
 use PostNL\Shopware6\Service\PostNL\CustomFieldHelper;
 use PostNL\Shopware6\Service\PostNL\Delivery\DeliveryType;
@@ -50,7 +50,7 @@ class ConversionSubscriber implements EventSubscriberInterface
     protected LoggerInterface             $logger;
 
     public function __construct(
-        protected ClientFactoryInterface $clientFactory,
+        protected ClientFactory $clientFactory,
 
         ApiFactory                  $apiFactory,
         AttributeFactory            $attributeFactory,

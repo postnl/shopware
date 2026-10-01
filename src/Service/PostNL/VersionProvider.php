@@ -26,24 +26,24 @@ class VersionProvider
         $this->pluginService = $pluginService;
     }
 
-    public function getAllAsString(Context $context): string
+    public function getAllAsString(): string
     {
         $versions = [];
 
-        foreach ($this->getAll($context) as $key => $version) {
+        foreach ($this->getAll() as $key => $version) {
             $versions[] = sprintf('%s/%s', $key, $version);
         }
 
         return implode(' ', $versions);
     }
 
-    public function getAll(Context $context): array
+    public function getAll(): array
     {
         return array_filter(
             [
                 'Shopware'                            => $this->getShopwareVersion(),
-                $this->pluginService->getPluginName() => $this->getPluginVersion($context),
-                'SDK'                                 => $this->getSDKVersion($context),
+                $this->pluginService->getPluginName() => $this->getPluginVersion(),
+                'SDK'                                 => $this->getSDKVersion(),
                 'PHP'                                 => $this->getPHPVersion(),
             ]
         );
@@ -54,15 +54,15 @@ class VersionProvider
         return $this->shopwareVersion;
     }
 
-    public function getPluginVersion(Context $context): string
+    public function getPluginVersion(): string
     {
-        return $this->pluginService->getVersion($context);
+        return $this->pluginService->getVersion(Context::createDefaultContext());
     }
 
-    public function getSDKVersion(Context $context): string
+    public function getSDKVersion(): string
     {
         if (empty($this->composerPackages)) {
-            $path = $this->pluginService->getPath($context);
+            $path = $this->pluginService->getPath(Context::createDefaultContext());
             $fullPath = sprintf(
                 '%s/%s/%s',
                 rtrim($this->shopwareRootPath, '/'),

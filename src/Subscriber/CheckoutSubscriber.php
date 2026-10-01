@@ -4,7 +4,7 @@ namespace PostNL\Shopware6\Subscriber;
 
 use PostNL\Shopware6\Defaults;
 use PostNL\Shopware6\Facade\CheckoutFacade;
-use PostNL\Shopware6\Service\PostNL\Api\Common\Client\ClientFactoryInterface;
+use PostNL\Shopware6\Service\PostNL\Factory\ClientFactory;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\PickupLocationDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\TimeframeDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\TimeSlotDTO;
@@ -30,7 +30,7 @@ class CheckoutSubscriber implements EventSubscriberInterface
     }
 
     public function __construct(
-        protected ClientFactoryInterface $clientFactory,
+        protected ClientFactory $clientFactory,
 
         protected ApiFactory $apiFactory,
         protected CartService $cartService,
