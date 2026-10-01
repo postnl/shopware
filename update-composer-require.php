@@ -163,7 +163,7 @@ class JsonFormatter
 
     public function write(string $path, array $json): bool
     {
-        return (bool)file_put_contents($path, json_encode($json, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
+        return (bool)file_put_contents($path, json_encode($json, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) . PHP_EOL);
     }
 
     public function fixEncoding(string $json): string
