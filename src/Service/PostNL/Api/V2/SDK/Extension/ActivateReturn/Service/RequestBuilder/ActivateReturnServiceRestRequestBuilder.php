@@ -10,7 +10,7 @@ use Firstred\PostNL\Exception\InvalidConfigurationException;
 use Firstred\PostNL\Service\RequestBuilder\Rest\AbstractRestRequestBuilder;
 use GuzzleHttp\Psr7\Utils;
 use PostNL\Shopware6\Service\PostNL\Api\V2\SDK\Extension\ActivateReturn\Entity\Request\ActivateReturn;
-use PostNL\Shopware6\Service\PostNL\Api\V2\SDK\Extension\PostcodeCheck\Service\PostalcodeCheckServiceInterface;
+use PostNL\Shopware6\Service\PostNL\Api\V2\SDK\Extension\ActivateReturn\Service\ActivateReturnServiceInterface;
 use Psr\Http\Message\RequestInterface;
 
 /**
@@ -70,7 +70,7 @@ class ActivateReturnServiceRestRequestBuilder extends AbstractRestRequestBuilder
      */
     public function setService(AbstractEntity $entity): void
     {
-        $entity->setCurrentService(currentService: PostalcodeCheckServiceInterface::class);
+        $entity->setCurrentService(currentService: ActivateReturnServiceInterface::class);
 
         parent::setService(entity: $entity);
     }
