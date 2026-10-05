@@ -8,6 +8,7 @@ use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\AddressDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ContactDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\InternationalShipmentDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\LabelSettingsDTO;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\PostalCodeDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentDateDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentItemDTO;
@@ -47,4 +48,8 @@ interface ClientInterface
         AddressDTO $recipientAddressDTO,
         ShipmentDateDTO $shipmentDateDTO,
     ): PickupLocationCollection;
+
+    public function checkPostcode(
+        PostalCodeDTO $postcodeDTO
+    ): AddressDTO;
 }
