@@ -19,6 +19,7 @@ class PostNL extends BaseClient
     public function registerExtension(ExtensionInterface $extension): self
     {
         $extension->setClient($this);
+        $extension->setApiKey($this->apiKey);
 
         $this->extensions[$extension::class] = $extension;
         return $this;
