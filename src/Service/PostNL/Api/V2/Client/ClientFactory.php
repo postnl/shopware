@@ -8,23 +8,22 @@ use Firstred\PostNL\Entity\Customer;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Client\ClientFactoryInterface;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\CustomerCredentialsDTO;
 use PostNL\Shopware6\Service\PostNL\Api\V2\DTO\CustomerCredentialsDTO as CustomerCredentialsV2;
+use PostNL\Shopware6\Service\PostNL\Api\V2\SDK\Extension\ActivateReturn\ActivateReturnExtension;
+use PostNL\Shopware6\Service\PostNL\Api\V2\SDK\Extension\PostcodeCheck\PostcodeCheckExtension;
 use PostNL\Shopware6\Service\PostNL\Api\V2\SDK\Factory\GuzzleRequestFactory;
 use PostNL\Shopware6\Service\PostNL\Api\V2\SDK\PostNL;
-use PostNL\Shopware6\Service\PostNL\VersionProvider;
 use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 class ClientFactory implements ClientFactoryInterface
 {
-    public function __construct(
-        protected VersionProvider $versionProvider,
-        protected LoggerInterface $logger
-    ) {}
-
     public function create(
         #[\SensitiveParameter] string $apiKey,
         CustomerCredentialsDTO        $credentials,
         bool                          $sandbox = false,
         bool                          $debug = false,
+        array                         $httpHeaders = [],
+        LoggerInterface               $logger = new NullLogger(),
     ): Client
     {
         $customer = new Customer(
@@ -36,13 +35,15 @@ class ClientFactory implements ClientFactoryInterface
         );
 
         $requestFactory = new GuzzleRequestFactory();
-        $requestFactory->addHeader('SourceSystem', 25);
-        $requestFactory->addHeader('X-PostNL-Client-Versions', $this->versionProvider->getAllAsString());
-        $requestFactory->addHeader('X-PostNL-Client-Info', php_uname());
+        foreach ($httpHeaders as $key => $value) {
+            $requestFactory->addHeader(header: $key, value: $value);
+        }
 
-        $postNL = new PostNL($customer, $apiKey, $sandbox);
-        $postNL->setRequestFactory($requestFactory);
+        $postNL = new PostNL(customer: $customer, apiKey: $apiKey, sandbox: $sandbox);
+        $postNL->setRequestFactory(requestFactory: $requestFactory);
+        $postNL->registerExtension(extension: new PostcodeCheckExtension());
+        $postNL->registerExtension(extension: new ActivateReturnExtension());
 
-        return new Client($postNL, $this->logger);
+        return new Client(client: $postNL, logger: $logger);
     }
 }

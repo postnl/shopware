@@ -8,35 +8,36 @@ use Postnl\Sdk\Client\Postnl;
 use Postnl\Sdk\Enums\LoggerLevel;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Client\ClientFactoryInterface;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\CustomerCredentialsDTO;
-use PostNL\Shopware6\Service\PostNL\VersionProvider;
 use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 class ClientFactory implements ClientFactoryInterface
 {
-    public function __construct(
-        protected VersionProvider $versionProvider,
-        protected LoggerInterface $logger
-    ) {}
-
     public function create(
         #[\SensitiveParameter] string $apiKey,
         CustomerCredentialsDTO        $credentials,
         bool                          $sandbox = false,
         bool                          $debug = false,
+        array                         $httpHeaders = [],
+        LoggerInterface               $logger = new NullLogger(),
     ): Client
     {
         $factory = Postnl
             ::factory()
-            ->withApiKey($apiKey)
-            ->withSandbox($sandbox)
-            ->withMinLogLevel($debug ? LoggerLevel::Debug : LoggerLevel::Info)
-            ->withLogger($this->logger)
-            ->withSourceSystem('25')
-            ->withHttpHeader('X-PostNL-Client-Versions', $this->versionProvider->getAllAsString())
-            ->withHttpHeader('X-PostNL-Client-Info', php_uname());
+            ->withApiKey(apiKey: $apiKey)
+            ->withSandbox(isSandbox: $sandbox)
+            ->withMinLogLevel(minLogLevel: $debug ? LoggerLevel::Debug : LoggerLevel::Info)
+            ->withLogger(logger: $logger);
 
-        $factory->withCustomerCredentials($credentials->getCustomerNumber(), $credentials->getCustomerCode());
+        foreach ($httpHeaders as $key => $value) {
+            $factory->withHttpHeader(name: $key, value: $value);
+        }
 
-        return new Client($factory->make(), $this->logger);
+        $factory->withCustomerCredentials(
+            customerNumber: $credentials->getCustomerNumber(),
+            customerCode: $credentials->getCustomerCode()
+        );
+
+        return new Client(client: $factory->make(), logger: $logger);
     }
 }

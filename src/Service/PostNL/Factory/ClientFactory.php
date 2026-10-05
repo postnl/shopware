@@ -30,8 +30,8 @@ class ClientFactory
         $apiVersion ??= ApiVersion::V4;
 
         $clientFactory = match ($apiVersion) {
-            ApiVersion::V2 => new V2ClientFactory($this->versionProvider, $this->logger),
-            ApiVersion::V4 => new V4ClientFactory($this->versionProvider, $this->logger),
+            ApiVersion::V2 => new V2ClientFactory(),
+            ApiVersion::V4 => new V4ClientFactory(),
             default => throw new \RuntimeException('Invalid API version'),
         };
 
@@ -50,12 +50,18 @@ class ClientFactory
         };
 
         return $clientFactory->create(
-            $config->isSandboxMode()
+            apiKey: $config->isSandboxMode()
                 ? $config->getSandboxApiKey()
                 : $config->getProductionApiKey(),
-            $customerCredentials,
-            $config->isSandboxMode(),
-            $config->isDebugMode(),
+            credentials: $customerCredentials,
+            sandbox: $config->isSandboxMode(),
+            debug: $config->isDebugMode(),
+            httpHeaders: [
+                'SourceSystem' => 25,
+                'X-PostNL-Client-Info' => php_uname(),
+                'X-PostNL-Client-Versions' => $this->versionProvider->getAllAsString()
+            ],
+            logger: $this->logger,
         );
     }
 }
