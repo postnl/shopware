@@ -57,7 +57,7 @@ class ClientFactory
             sandbox: $config->isSandboxMode(),
             debug: $config->isDebugMode(),
             httpHeaders: [
-                'SourceSystem' => 25,
+                'SourceSystem' => '25',
                 'X-PostNL-Client-Info' => php_uname(),
                 'X-PostNL-Client-Versions' => $this->versionProvider->getAllAsString()
             ],
