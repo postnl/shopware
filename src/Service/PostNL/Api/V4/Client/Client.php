@@ -17,6 +17,7 @@ use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentItemDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentOptionsDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\LabelCollection;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\PickupLocationCollection;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\PostalCodeResultCollection;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\TimeframeCollection;
 use PostNL\Shopware6\Service\PostNL\Api\V4\Service\PickupLocationService;
 use PostNL\Shopware6\Service\PostNL\Api\V4\Service\PostalCodeService;
@@ -30,9 +31,9 @@ class Client implements ClientInterface
 {
     protected ?PickupLocationService $pickupLocationService = null;
     protected ?PostalCodeService     $postcodeService       = null;
-    protected ?ShipmentService     $shipmentService     = null;
-    protected ?ShipmentDateService $shipmentDateService = null;
-    protected ?TimeframeService $timeframeService = null;
+    protected ?ShipmentService       $shipmentService       = null;
+    protected ?ShipmentDateService   $shipmentDateService   = null;
+    protected ?TimeframeService      $timeframeService      = null;
 
     public function __construct(
         protected PostnlClient    $client,
@@ -84,7 +85,7 @@ class Client implements ClientInterface
 
     public function getTimeframes(
         ShipmentDateDTO $shipmentDateDTO,
-        AddressDTO $recipientAddressDTO
+        AddressDTO      $recipientAddressDTO
     ): TimeframeCollection
     {
         if (!$this->timeframeService instanceof TimeframeService) {
@@ -98,7 +99,7 @@ class Client implements ClientInterface
     }
 
     public function getPickupLocations(
-        AddressDTO $recipientAddressDTO,
+        AddressDTO      $recipientAddressDTO,
         ShipmentDateDTO $shipmentDateDTO,
     ): PickupLocationCollection
     {
@@ -109,7 +110,9 @@ class Client implements ClientInterface
         return $this->pickupLocationService->getPickupLocations($recipientAddressDTO, $shipmentDateDTO);
     }
 
-    public function checkPostcode(PostalCodeDTO $postcodeDTO): AddressDTO
+    public function checkPostcode(
+        PostalCodeDTO $postcodeDTO
+    ): PostalCodeResultCollection
     {
         if (!$this->postcodeService instanceof PostalCodeService) {
             $this->postcodeService = new PostalCodeService($this->client, $this->logger);

@@ -15,6 +15,7 @@ use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentItemDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentOptionsDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\LabelCollection;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\PickupLocationCollection;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\PostalCodeResultCollection;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\TimeframeCollection;
 
 interface ClientInterface
@@ -51,5 +52,5 @@ interface ClientInterface
 
     public function checkPostcode(
         PostalCodeDTO $postcodeDTO
-    ): AddressDTO;
+    ): PostalCodeResultCollection;
 }

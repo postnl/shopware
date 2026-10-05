@@ -17,6 +17,7 @@ use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentItemDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentOptionsDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\LabelCollection;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\PickupLocationCollection;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\PostalCodeResultCollection;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\TimeframeCollection;
 use PostNL\Shopware6\Service\PostNL\Api\V2\Service\PickupLocationService;
 use PostNL\Shopware6\Service\PostNL\Api\V2\Service\PostalCodeService;
@@ -115,7 +116,7 @@ class Client implements ClientInterface
 
     public function checkPostcode(
         PostalCodeDTO $postcodeDTO
-    ): AddressDTO
+    ): PostalCodeResultCollection
     {
         if (!$this->postcodeService instanceof PostalCodeService) {
             $this->postcodeService = new PostalCodeService($this->client, $this->logger);

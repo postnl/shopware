@@ -126,7 +126,7 @@ class AddressDTO extends DataTransferObject
         $address = trim(preg_replace('/\s+/', ' ', $this->fullAddress));
 
         // Regex provided by Gemini for Dutch/Belgian addresses only.
-        $pattern = '/^(?P<street>.+?)\s+(?P<houseNumber>\d+[\s\/\-]*[a-zA-Z0-9]*(?:\s*(?:zwart|zw|rood|rd|hs|to|vlan))?)(?:\s+(?:bus|bte|box|boîte|apt|appartement|toev|toevoeging)\s*(?P<houseNumberAddition>.*))?$/iu';
+        $pattern = '/^(?P<street>.*?)\s+(?P<houseNumber>\d+)(?=(?:.*\b(?:bus|bte|box|boîte|apt|appartement|toev|toevoeging)\b.*)|(?:(?!.*\s+\d+\b).*)$)(?:[\s\/\-]*\K)(?P<houseNumberAddition>.*)$/iu';
 
         if (!preg_match($pattern, $address, $matches)) {
             return;
