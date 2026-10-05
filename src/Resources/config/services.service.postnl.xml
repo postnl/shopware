@@ -71,7 +71,7 @@
         </service>
 
         <service id="PostNL\Shopware6\Service\PostNL\PostalCodeService">
-            <argument type="service" id="PostNL\Shopware6\Service\PostNL\Factory\ApiFactory"/>
+            <argument type="service" id="PostNL\Shopware6\Service\PostNL\Factory\ClientFactory"/>
         </service>
 
         <service id="PostNL\Shopware6\Service\PostNL\Builder\ShipmentBuilder">

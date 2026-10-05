@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace PostNL\Shopware6\Struct;
 
-use PostNL\Shopware6\Service\PostNL\Api\V2\SDK\Extension\PostcodeCheck\Entity\Response\PostalCodeResult;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\PostalCodeResultDTO;
 use Shopware\Core\Framework\Struct\Struct;
 
 class PostalCodeStruct extends Struct
 {
-    public static function createFromPostalCodeResult(PostalCodeResult $result)
+    public static function createFromPostalCodeResult(PostalCodeResultDTO $result)
     {
         return (new self())->assign([
             'city' => $result->getCity(),
             'postalCode' => $result->getPostalCode(),
-            'streetName' => $result->getStreetName(),
-            'houseNumber' => $result->getHouseNumber(),
+            'streetName' => $result->getStreet(),
+            'houseNumber' => intval($result->getHouseNumber()),
             'houseNumberAddition' => $result->getHouseNumberAddition(),
             'formattedAddress' => $result->getFormattedAddress(),
         ]);

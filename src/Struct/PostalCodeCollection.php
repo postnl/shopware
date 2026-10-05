@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PostNL\Shopware6\Struct;
 
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\PostalCodeResultCollection;
 use PostNL\Shopware6\Service\PostNL\Api\V2\SDK\Extension\PostcodeCheck\Entity\Response\PostalCodeResponse;
 use Shopware\Core\Framework\Struct\Collection;
 
@@ -23,11 +24,11 @@ use Shopware\Core\Framework\Struct\Collection;
  */
 class PostalCodeCollection extends Collection
 {
-    public static function createFromPostalCodeResponse(PostalCodeResponse $response)
+    public static function createFromPostalCodeResponse(PostalCodeResultCollection $response)
     {
         $collection = new self();
 
-        foreach ($response->getPostalCodeResult() as $result) {
+        foreach ($response as $result) {
             $collection->add(PostalCodeStruct::createFromPostalCodeResult($result));
         }
 
