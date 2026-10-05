@@ -13,9 +13,9 @@ class PostalCode extends AbstractEntity
     #[SerializableProperty(type: 'string')]
     protected ?string $postalCode = null;
 
-    /** @var int|null $houseNumber */
-    #[SerializableProperty(type: 'int')]
-    protected ?int $houseNumber = null;
+    /** @var string|null $houseNumber */
+    #[SerializableProperty(type: 'string')]
+    protected ?string $houseNumber = null;
 
     /** @var string|null $houseNumberAddition */
     #[SerializableProperty(type: 'string')]
@@ -23,10 +23,10 @@ class PostalCode extends AbstractEntity
 
     /**
      * @param string|null $postalCode
-     * @param int|null    $houseNumber
+     * @param string|null $houseNumber
      * @param string|null $houseNumberAddition
      */
-    public function __construct(?string $postalCode = null, ?int $houseNumber = null, ?string $houseNumberAddition = null)
+    public function __construct(?string $postalCode = null, ?string $houseNumber = null, ?string $houseNumberAddition = null)
     {
         parent::__construct();
 
@@ -45,12 +45,12 @@ class PostalCode extends AbstractEntity
         $this->postalCode = $postalCode;
     }
 
-    public function getHouseNumber(): ?int
+    public function getHouseNumber(): ?string
     {
         return $this->houseNumber;
     }
 
-    public function setHouseNumber(?int $houseNumber): void
+    public function setHouseNumber(?string $houseNumber): void
     {
         $this->houseNumber = $houseNumber;
     }

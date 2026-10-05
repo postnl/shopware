@@ -51,7 +51,7 @@ class PostcodeCheckExtension extends Extension
 
     /**
      * @param string      $postalCode
-     * @param int         $houseNumber
+     * @param string      $houseNumber
      * @param string|null $houseNumberAddition
      * @return PostalCodeResponse
      * @throws CifDownException
@@ -61,7 +61,7 @@ class PostcodeCheckExtension extends Extension
      * @throws InvalidConfigurationException
      * @throws ResponseException
      */
-    public function getPostalCode(string $postalCode, int $houseNumber, ?string $houseNumberAddition = null): PostalCodeResponse
+    public function getPostalCode(string $postalCode, string $houseNumber, ?string $houseNumberAddition = null): PostalCodeResponse
     {
         return $this->getPostalcodeCheckService()->postalcodeCheck(
             postalCode: new PostalCode(
