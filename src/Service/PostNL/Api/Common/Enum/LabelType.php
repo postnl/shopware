@@ -8,4 +8,5 @@ enum LabelType
 {
     case Label;
     case ReturnLabel;
+    case PrintcodeLabel;
 }

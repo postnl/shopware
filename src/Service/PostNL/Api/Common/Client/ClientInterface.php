@@ -34,6 +34,17 @@ interface ClientInterface
         ?InternationalShipmentDTO $internationalShipmentDTO = null,
     ): LabelCollection;
 
+    public function createSmartReturn(
+        ShipmentDTO $shipmentDTO,
+        AddressDTO $senderAddressDTO,
+        AddressDTO $recipientAddressDTO,
+        ContactDTO $contactDTO,
+        ShipmentOptionsDTO $shipmentOptionsDTO,
+        array $shipmentItemDTOs,
+        LabelSettingsDTO $labelSettingsDTO = new LabelSettingsDTO(),
+        ?InternationalShipmentDTO $internationalShipmentDTO = null,
+    ): LabelCollection;
+
     public function hydrateShipmentDates(
         ShipmentDateDTO $shipmentDateDTO,
         AddressDTO      $recipientAddressDTO,

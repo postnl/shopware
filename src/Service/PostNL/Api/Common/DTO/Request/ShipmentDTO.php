@@ -17,8 +17,8 @@ class ShipmentDTO extends DataTransferObject
         protected ShipmentTypeInterface $shipmentType,
         protected PackageType           $packageType,
         protected int                   $action,
-        protected \DateTimeInterface    $handoverDate,
-        protected \DateTimeInterface    $deliveryDate,
+        protected ?\DateTimeInterface    $handoverDate = null,
+        protected ?\DateTimeInterface    $deliveryDate = null,
         protected ?string               $barcode = null,
         protected ?string               $reference = null,
     )
@@ -73,22 +73,22 @@ class ShipmentDTO extends DataTransferObject
         return (bool)($this->action & self::PREANNOUNCE);
     }
 
-    public function getHandoverDate(): \DateTimeInterface
+    public function getHandoverDate(): ?\DateTimeInterface
     {
         return $this->handoverDate;
     }
 
-    public function setHandoverDate(\DateTimeInterface $handoverDate): void
+    public function setHandoverDate(?\DateTimeInterface $handoverDate): void
     {
         $this->handoverDate = $handoverDate;
     }
 
-    public function getDeliveryDate(): \DateTimeInterface
+    public function getDeliveryDate(): ?\DateTimeInterface
     {
         return $this->deliveryDate;
     }
 
-    public function setDeliveryDate(\DateTimeInterface $deliveryDate): void
+    public function setDeliveryDate(?\DateTimeInterface $deliveryDate): void
     {
         $this->deliveryDate = $deliveryDate;
     }

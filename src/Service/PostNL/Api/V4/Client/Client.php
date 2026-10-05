@@ -70,6 +70,33 @@ class Client implements ClientInterface
         );
     }
 
+    public function createSmartReturn(
+        ShipmentDTO               $shipmentDTO,
+        AddressDTO                $senderAddressDTO,
+        AddressDTO                $recipientAddressDTO,
+        ContactDTO                $contactDTO,
+        ShipmentOptionsDTO        $shipmentOptionsDTO,
+        array                     $shipmentItemDTOs,
+        LabelSettingsDTO          $labelSettingsDTO = new LabelSettingsDTO(),
+        ?InternationalShipmentDTO $internationalShipmentDTO = null,
+    ): LabelCollection
+    {
+        if (!$this->shipmentService instanceof ShipmentService) {
+            $this->shipmentService = new ShipmentService($this->client, $this->logger);
+        }
+
+        return $this->shipmentService->createSmartReturn(
+            $shipmentDTO,
+            $senderAddressDTO,
+            $recipientAddressDTO,
+            $contactDTO,
+            $shipmentOptionsDTO,
+            $shipmentItemDTOs,
+            $labelSettingsDTO,
+            $internationalShipmentDTO,
+        );
+    }
+
     public function hydrateShipmentDates(
         ShipmentDateDTO $shipmentDateDTO,
         AddressDTO      $recipientAddressDTO,

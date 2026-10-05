@@ -18,6 +18,7 @@ use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelOrientation;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelOutputType;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelResolution;
 use PostNL\Shopware6\Struct\Config\ConfigStruct;
+use PostNL\Shopware6\Struct\Config\ReturnAddressStruct;
 use PostNL\Shopware6\Struct\Config\SenderAddressStruct;
 use Shopware\Core\Checkout\Customer\Aggregate\CustomerAddress\CustomerAddressEntity;
 use Shopware\Core\Checkout\Order\Aggregate\OrderAddress\OrderAddressEntity;
@@ -66,7 +67,7 @@ class DTOBuilder
         );
     }
 
-    public static function buildAddressDTOFromSenderAddressConfiguration(SenderAddressStruct $address)
+    public static function buildAddressDTOFromSenderAddressConfiguration(SenderAddressStruct|ReturnAddressStruct $address)
     {
         return new AddressDTO(
             countryIso: $address->getCountrycode(),

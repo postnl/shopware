@@ -14,11 +14,13 @@ use Postnl\Sdk\Enums\Payload\DeliveryWindowGuaranteed;
 use Postnl\Sdk\Enums\Payload\DeliveryWindowService;
 use Postnl\Sdk\Enums\Payload\LabelOutputType as PostnlLabelOutputType;
 use Postnl\Sdk\Enums\Payload\LabelPageOrientation;
+use Postnl\Sdk\Enums\Payload\LabelPrintMethod;
 use Postnl\Sdk\Enums\Payload\LabelResolution as PostnlLabelResolution;
 use Postnl\Sdk\Enums\Payload\MinimalAgeCheck;
 use Postnl\Sdk\Enums\Payload\ReceiverType;
 use Postnl\Sdk\Enums\Payload\ShipmentType as PostnlShipmentType;
 use Postnl\Sdk\Enums\Payload\TransactionCode as PostnlTransactionCode;
+use Postnl\Sdk\Exception\PostnlExceptionInterface;
 use Postnl\Sdk\RequestData\V4\Address;
 use Postnl\Sdk\RequestData\V4\Contact;
 use Postnl\Sdk\RequestData\V4\CustomerReferences;
@@ -36,6 +38,14 @@ use Postnl\Sdk\RequestData\V4\ShipmentDelivery\ShipmentDeliveryRequest;
 use Postnl\Sdk\RequestData\V4\ShipmentParty;
 use Postnl\Sdk\Service\Confirming\Response\ConfirmingResponseInterface;
 use Postnl\Sdk\Service\Labelling\Response\LabellingResponseInterface;
+use Postnl\Sdk\Service\ReturnShipment\Response\ReturnShipmentResponseInterface;
+use Postnl\Sdk\Service\ReturnShipment\V4\Request\ReturnCustomerReferences;
+use Postnl\Sdk\Service\ReturnShipment\V4\Request\ReturnOptions\CollectionService;
+use Postnl\Sdk\Service\ReturnShipment\V4\Request\ReturnOptions\DomesticReturnOptions;
+use Postnl\Sdk\Service\ReturnShipment\V4\Request\ReturnOptions\InternationalReturnOptions;
+use Postnl\Sdk\Service\ReturnShipment\V4\Request\ReturnOptions\RetourReturnOptions;
+use Postnl\Sdk\Service\ReturnShipment\V4\Request\ReturnShipmentItem;
+use Postnl\Sdk\Service\ReturnShipment\V4\Request\ReturnShipmentRequest;
 use Postnl\Sdk\Service\ShipmentDelivery\Response\ShipmentDeliveryResponseInterface;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\AddressDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ContactDTO;
@@ -84,7 +94,7 @@ class ShipmentService
     {
         $request = $this->buildShipment($shipmentDTO, $senderAddressDTO, $recipientAddressDTO, $contactDTO);
         $this->hydrateItems($request, $shipmentDTO, $shipmentItemDTOs);
-        $this->hydrateLabelSettings($request, $labelSettingsDTO);
+        $this->hydrateLabelSettings($request, $senderAddressDTO, $labelSettingsDTO);
 
         if (Zone::isDomestic($recipientAddressDTO->getCountryIso())) {
             $this->hydratePickupPoint($request, $shipmentDTO);
@@ -103,6 +113,31 @@ class ShipmentService
             $shipmentDTO->isCreateLabel() => $this->client->labelling()->requestLabel($request),
             $shipmentDTO->isPreAnnounce() => $this->client->confirming()->preAnnounceShipment($request),
         };
+
+        return $this->transformResponse($response);
+    }
+
+    public function createSmartReturn(
+        ShipmentDTO        $shipmentDTO,
+        AddressDTO         $senderAddressDTO,
+        AddressDTO         $recipientAddressDTO,
+        ContactDTO         $contactDTO,
+        ShipmentOptionsDTO $shipmentOptionsDTO,
+        array              $shipmentItemDTOs,
+        LabelSettingsDTO   $labelSettingsDTO = new LabelSettingsDTO(),
+    ): LabelCollection {
+        $request = $this->buildReturnShipment(
+            $shipmentDTO,
+            $senderAddressDTO,
+            $recipientAddressDTO,
+            $contactDTO,
+        );
+
+        $this->hydrateReturnItems($request, $shipmentDTO, $shipmentItemDTOs);
+        $this->hydrateLabelSettings($request, $senderAddressDTO, $labelSettingsDTO);
+        $this->hydrateReturnOptions($request, $shipmentOptionsDTO);
+
+        $response = $this->client->returns()->generateReturn($request);
 
         return $this->transformResponse($response);
     }
@@ -157,6 +192,55 @@ class ShipmentService
             ->handoverDate(date: $shipmentDTO->getHandoverDate());
     }
 
+    protected function buildReturnShipment(
+        ShipmentDTO $shipmentDTO,
+        AddressDTO  $senderAddressDTO,
+        AddressDTO  $recipientAddressDTO,
+        ContactDTO  $contactDTO,
+    ): ReturnShipmentRequest
+    {
+        return (new ReturnShipmentRequest())
+            ->shipmentType(
+                shipmentType: match ($shipmentDTO->getPackageType()) {
+                    PackageType::Letter => PostnlShipmentType::Letter,
+                    default => PostnlShipmentType::Parcel,
+                }
+            )
+            ->sender(
+                sender: ShipmentParty::asReturnSender(
+                    address: new Address(
+                        countryIso: Country::fromValue($senderAddressDTO->getCountryIso()),
+                        postalCode: $senderAddressDTO->getPostalCode(),
+                        companyName: $senderAddressDTO->getCompanyName(),
+                        departmentName: $senderAddressDTO->getDepartmentName(),
+                        city: $senderAddressDTO->getCity(),
+                        addressLine: $senderAddressDTO->getFullAddress(),
+                    ),
+                    contact: new Contact(
+                        email: $contactDTO->getEmail(),
+                        firstName: $contactDTO->getFirstName(),
+                        lastName: $contactDTO->getLastName(),
+                        mobileNumber: $contactDTO->getPhone(),
+                    ),
+                )
+            )
+            ->receiver(
+                receiver: ShipmentParty::asReturnReceiver(
+                    address: new Address(
+                        countryIso: Country::fromValue($recipientAddressDTO->getCountryIso()),
+                        houseNumber: $recipientAddressDTO->getHouseNumber(),
+                        postalCode: $recipientAddressDTO->getPostalCode(),
+                        companyName: $recipientAddressDTO->getCompanyName(),
+                        departmentName: $recipientAddressDTO->getDepartmentName(),
+                        street: $recipientAddressDTO->getStreet(),
+                        houseNumberAddition: $recipientAddressDTO->getHouseNumberAddition(),
+                        city: $recipientAddressDTO->getCity(),
+                        addressLine: $recipientAddressDTO->getFullAddress(),
+                    ),
+                )
+            );
+    }
+
     /** @param ShipmentItemDTO[] $shipmentItemDTOs */
     protected function hydrateItems(
         ShipmentDeliveryRequest $request,
@@ -182,11 +266,38 @@ class ShipmentService
         }
     }
 
+    /** @param ShipmentItemDTO[] $shipmentItemDTOs */
+    protected function hydrateReturnItems(
+        ReturnShipmentRequest $request,
+        ShipmentDTO             $shipmentDTO,
+        array                   $shipmentItemDTOs,
+    ): void
+    {
+        foreach ($shipmentItemDTOs as $item) {
+            $request->addItem(
+                new ReturnShipmentItem(
+                    barcode: $shipmentDTO->getBarCode(),
+                    dimensions: new Dimensions(
+                        weight: $item->getWeightInGrams()
+                    ),
+                    customerReferences: match (is_string($shipmentDTO->getReference())) {
+                        true => new ReturnCustomerReferences(
+                            shipmentReference: $shipmentDTO->getReference()
+                        ),
+                        default => null,
+                    },
+                )
+            );
+        }
+    }
+
     protected function hydrateLabelSettings(
-        ShipmentDeliveryRequest $request,
+        ShipmentDeliveryRequest|ReturnShipmentRequest $request,
+        AddressDTO $senderAddressDTO,
         LabelSettingsDTO        $labelSettingsDTO,
     ): void
     {
+
         $request->labelSettings(
             new LabelSettings(
                 outputType: match ($labelSettingsDTO->getLabelType()) {
@@ -227,6 +338,14 @@ class ShipmentService
              * },
              *
              * /**/
+                printMethod: match($request::class) {
+                    ReturnShipmentRequest::class => match($senderAddressDTO->getCountryIso()) {
+                        'NL' => LabelPrintMethod::Retail,
+                        'BE' => LabelPrintMethod::Consumer,
+                        default => null,
+                    },
+                    default => null,
+                }
             )
         );
     }
@@ -333,9 +452,20 @@ class ShipmentService
         );
     }
 
+    protected function hydrateReturnOptions(
+        ReturnShipmentRequest $request,
+        ShipmentOptionsDTO    $shipmentOptionsDTO,
+    ): void
+    {
+        $request->returnOptions(
+            returnOptions: new RetourReturnOptions(
+                domesticReturnOptions: new DomesticReturnOptions(valuableReturn: $shipmentOptionsDTO->getInsuredValue() > 100)
+            )
+        );
+    }
 
     protected function transformResponse(
-        LabellingResponseInterface|ShipmentDeliveryResponseInterface|ConfirmingResponseInterface $response,
+        LabellingResponseInterface|ShipmentDeliveryResponseInterface|ConfirmingResponseInterface|ReturnShipmentResponseInterface $response,
     ): LabelCollection
     {
         $labels = new LabelCollection();
@@ -375,6 +505,7 @@ class ShipmentService
                     labelType: match($responseLabel->labelType) {
                         default => LabelType::Label,
                         "Return Label" => LabelType::ReturnLabel,
+                        "PrintcodeLabel" => LabelType::PrintcodeLabel,
                     },
                 ));
             }

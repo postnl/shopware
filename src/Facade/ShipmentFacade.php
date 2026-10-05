@@ -5,6 +5,8 @@ namespace PostNL\Shopware6\Facade;
 
 use PostNL\Shopware6\Defaults;
 use PostNL\Shopware6\Service\PostNL\AbstractShipmentService;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\LabelDTO;
+use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelType;
 use PostNL\Shopware6\Service\PostNL\Delivery\Zone\ZoneService;
 use PostNL\Shopware6\Service\PostNL\Label\Label;
 use PostNL\Shopware6\Service\PostNL\Label\MergedLabelResponse;
@@ -143,11 +145,11 @@ class ShipmentFacade
 
         foreach ($orders as $order) {
             try {
-                $labels = $this->shipmentService->shipOrder($order, true, $context);
+                $labels = $this->shipmentService->createLabelsForSmartReturnsNew($order, true, $context);
 
-                $printLabels = array_filter($labels, fn(Label $label) => $label->getType() === 'PrintcodeLabel');
+                $printLabels = $labels->filter(fn(LabelDTO $label) => $label->getLabelType() === LabelType::PrintcodeLabel);
 
-                if (count($printLabels) > 0) {
+                if ($printLabels->count() > 0) {
                     $labels = $printLabels;
                 }
             }
@@ -164,8 +166,13 @@ class ShipmentFacade
                 continue;
             }
 
+            $_labels = [];
+            foreach ($labels as $label) {
+                $_labels[] = new Label($label->getContent(), $label->getBarcode() ?? '', 'pdf');
+            }
+
             try {
-                $this->mailer->send($order, $labels, $mailTemplateId, $context);
+                $this->mailer->send($order, $_labels, $mailTemplateId, $context);
             }
             catch (\Exception $e) {
                 $errors->add(

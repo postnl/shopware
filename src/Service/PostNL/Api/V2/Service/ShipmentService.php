@@ -27,8 +27,8 @@ use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\LabelCollection;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\LabelDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\DeliveryWindow;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\InternationalTrackingType;
-use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelResolution;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelOutputType;
+use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelResolution;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelType;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\TransactionCode;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\Zone;
@@ -39,7 +39,7 @@ use Psr\Log\NullLogger;
 class ShipmentService
 {
     public function __construct(
-        protected PostNL $client,
+        protected PostNL          $client,
         protected LoggerInterface $logger = new NullLogger(),
     ) {}
 
@@ -67,7 +67,7 @@ class ShipmentService
         $this->hydrateItems($shipment, $shipmentItemDTOs);
         $this->hydrateOptions($shipment, $shipmentOptionsDTO);
 
-        if(Zone::isDomestic($recipientAddressDTO->getCountryIso())) {
+        if (Zone::isDomestic($recipientAddressDTO->getCountryIso())) {
             $this->hydratePickupPoint($shipment, $shipmentDTO);
             $this->hydrateInsurance($shipment, $shipmentOptionsDTO);
         }
@@ -80,6 +80,34 @@ class ShipmentService
 
         $printerType = $this->getPrinterType($labelSettingsDTO);
 
+        $response = $this->client->generateLabel($shipment, $printerType, $shipmentDTO->isPreAnnounce());
+
+        return $this->transformResponse($response);
+    }
+
+    public function createSmartReturn(
+        ShipmentDTO        $shipmentDTO,
+        AddressDTO         $senderAddressDTO,
+        AddressDTO         $recipientAddressDTO,
+        ContactDTO         $contactDTO,
+        ShipmentOptionsDTO $shipmentOptionsDTO,
+        array              $shipmentItemDTOs,
+        LabelSettingsDTO   $labelSettingsDTO = new LabelSettingsDTO(),
+    ): LabelCollection
+    {
+        $shipment = $this->buildReturnShipment(
+            $shipmentDTO,
+            $senderAddressDTO,
+            $recipientAddressDTO,
+            $contactDTO,
+            $shipmentOptionsDTO,
+        );
+
+        $this->hydrateItems($shipment, $shipmentItemDTOs);
+        $this->hydrateReturnOptions($shipment, $shipmentOptionsDTO);
+
+        $printerType = $this->getPrinterType($labelSettingsDTO);
+dump($shipment);
         $response = $this->client->generateLabel($shipment, $printerType, $shipmentDTO->isPreAnnounce());
 
         return $this->transformResponse($response);
@@ -121,6 +149,51 @@ class ShipmentService
         $shipment = new Shipment();
         $shipment->setBarcode($shipmentDTO->getBarcode());
         $shipment->setAddresses([$senderAddress, $recipientAddress]);
+        $shipment->setContacts([$contact]);
+        $shipment->setDeliveryAddress('01');
+        $shipment->setDeliveryDate($shipmentDTO->getDeliveryDate());
+        $shipment->setProductCodeDelivery($shipmentOptionsDTO->getProductCode());
+        $shipment->setReference($shipmentDTO->getReference());
+
+        return $shipment;
+    }
+
+    protected function buildReturnShipment(
+        ShipmentDTO        $shipmentDTO,
+        AddressDTO         $senderAddressDTO,
+        AddressDTO         $recipientAddressDTO,
+        ContactDTO         $contactDTO,
+        ShipmentOptionsDTO $shipmentOptionsDTO,
+    ): Shipment
+    {
+        $recipientAddress = new Address();
+        $recipientAddress->setAddressType('01');
+        $recipientAddress->setCountrycode($recipientAddressDTO->getCountryIso());
+        $recipientAddress->setZipcode($recipientAddressDTO->getPostalCode());
+        $recipientAddress->setCity($recipientAddressDTO->getCity());
+        $recipientAddress->setStreet($recipientAddressDTO->getStreet());
+        $recipientAddress->setHouseNr($recipientAddressDTO->getHouseNumber());
+        $recipientAddress->setHouseNrExt($recipientAddressDTO->getHouseNumberAddition());
+        $recipientAddress->setCompanyName($recipientAddressDTO->getCompanyName());
+
+        $senderAddress = new Address();
+        $senderAddress->setAddressType('02');
+        $senderAddress->setCountrycode($senderAddressDTO->getCountryIso());
+        $senderAddress->setZipcode($senderAddressDTO->getPostalCode());
+        $senderAddress->setCity($senderAddressDTO->getCity());
+        $senderAddress->setStreetHouseNrExt($senderAddressDTO->getFullAddress());
+        $senderAddress->setCompanyName($senderAddressDTO->getCompanyName());
+        $senderAddress->setFirstName($contactDTO->getFirstName());
+        $senderAddress->setName($contactDTO->getLastName());
+
+        $contact = new Contact();
+        $contact->setContactType('01');
+        $contact->setEmail($contactDTO->getEmail());
+        $contact->setTelNr($contactDTO->getPhone());
+
+        $shipment = new Shipment();
+        $shipment->setBarcode($shipmentDTO->getBarcode());
+        $shipment->setAddresses([$recipientAddress, $senderAddress]);
         $shipment->setContacts([$contact]);
         $shipment->setDeliveryAddress('01');
         $shipment->setDeliveryDate($shipmentDTO->getDeliveryDate());
@@ -178,6 +251,31 @@ class ShipmentService
         }
 
         $shipment->setProductOptions(array_filter($productOptions));
+    }
+
+    protected function hydrateReturnOptions(
+        Shipment           $shipment,
+        ShipmentOptionsDTO $shipmentOptionsDTO,
+    ): void
+    {
+        if (in_array($shipmentOptionsDTO->getProductCode(), ['2285', '3285', '4785'])) {
+            $shipment->setProductOptions(
+                [
+                    ...$shipment->getProductOptions() ?? [],
+                    new ProductOption('152', '025'),
+                ]
+            );
+        }
+
+        if (in_array($shipmentOptionsDTO->getProductCode(), ['3250', '4882'])) {
+            $shipment->setProductOptions(
+                [
+                    ...$shipment->getProductOptions() ?? [],
+                    new ProductOption('152', '027'),
+                    new ProductOption('191', '001'),
+                ]
+            );
+        }
     }
 
     protected function hydrateInsurance(
@@ -252,7 +350,7 @@ class ShipmentService
         Shipment                 $shipment,
         AddressDTO               $recipientAddressDTO,
         InternationalShipmentDTO $internationalShipmentDTO,
-        array                     $shipmentItemDTOs
+        array                    $shipmentItemDTOs
     ): void
     {
         $customs = new Customs();
@@ -279,10 +377,10 @@ class ShipmentService
                     InternationalTrackingType::InsuredPlus => [new ProductOption('004', '016')],
                     default => [new ProductOption('005', '026')] // Regular track and trace
                 },
-                ...match(Zone::isEU($recipientAddressDTO->getCountryIso())) {
+                ...match (Zone::isEU($recipientAddressDTO->getCountryIso())) {
                     true => [new ProductOption('101', '012')], // Parcels EU
                     false => [],
-                }
+                },
             ]
         );
 
@@ -316,21 +414,22 @@ class ShipmentService
 
         $labels = new LabelCollection();
 
-        foreach($responseShipment->getLabels() as $responseLabel) {
+        foreach ($responseShipment->getLabels() as $responseLabel) {
             $labels->add(
                 item: new LabelDTO(
                     barcode: $barcode,
                     content: $responseLabel->getContent(),
-                    outputType: match($responseLabel->getOutputType()) {
+                    outputType: match ($responseLabel->getOutputType()) {
                         default => LabelOutputType::PDF,
                         "GIF" => LabelOutputType::GIF,
                         "PNG" => LabelOutputType::PNG,
                         "JPG" => LabelOutputType::JPG,
                         "ZPL" => LabelOutputType::ZPL,
                     },
-                    labelType: match($responseLabel->getLabeltype()) {
+                    labelType: match ($responseLabel->getLabeltype()) {
                         default => LabelType::Label,
                         "Return Label" => LabelType::ReturnLabel,
+                        "PrintcodeLabel" => LabelType::PrintcodeLabel,
                     }
                 )
             );

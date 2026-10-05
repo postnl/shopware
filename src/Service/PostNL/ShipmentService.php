@@ -5,6 +5,7 @@ namespace PostNL\Shopware6\Service\PostNL;
 use Firstred\PostNL\Exception\PostNLException;
 use Firstred\PostNL\PostNL;
 use PostNL\Shopware6\Service\Attribute\Factory\AttributeFactory;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentOptionsDTO;
 use PostNL\Shopware6\Service\PostNL\Factory\ClientFactory;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ContactDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\InternationalShipmentDTO;
@@ -86,6 +87,7 @@ class ShipmentService extends AbstractShipmentService
      * @throws \setasign\Fpdi\PdfParser\PdfParserException
      * @throws \setasign\Fpdi\PdfParser\Type\PdfTypeException
      * @throws \setasign\Fpdi\PdfReader\PdfReaderException
+     * @deprecated
      */
     public function shipOrder(OrderEntity $order, bool $confirm, Context $context): array
     {
@@ -141,6 +143,10 @@ class ShipmentService extends AbstractShipmentService
                     $context
                 );
 
+                if ($confirm) {
+                    $this->orderService->updateOrderCustomFields($salesChannelOrder->getId(), ['confirm' => $confirm], $context);
+                }
+
                 foreach ($response as $label) {
                     $labels[] = new Label($label->getContent(), $label->getBarcode() ?? '', 'pdf');
                 }
@@ -163,6 +169,7 @@ class ShipmentService extends AbstractShipmentService
      * @throws \Firstred\PostNL\Exception\NotSupportedException
      * @throws \Firstred\PostNL\Exception\ResponseException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @deprecated
      */
     private function createLabelsForOrders(
         OrderCollection $orders,
@@ -176,7 +183,7 @@ class ShipmentService extends AbstractShipmentService
         foreach ($orders as $order) {
             $shipments[] = $this->shipmentBuilder->buildShipment($order, $context);
         }
-
+dd($shipments);
         /** @noinspection PhpUnhandledExceptionInspection */
         $labelResponses = $apiClient->sendShipments(
             $shipments,
@@ -195,7 +202,7 @@ class ShipmentService extends AbstractShipmentService
         return $labels;
     }
 
-    private function createLabelsForOrderNew(
+    public function createLabelsForOrderNew(
         OrderEntity $order,
         bool        $confirm,
         Context     $context
@@ -280,6 +287,69 @@ class ShipmentService extends AbstractShipmentService
             shipmentItemDTOs: $shipmentItems,
             labelSettingsDTO: $labelSettings,
             internationalShipmentDTO: $internationalShipment,
+        );
+    }
+
+    public function createLabelsForSmartReturnsNew(
+        OrderEntity $order,
+        bool        $confirm,
+        Context     $context
+    ): LabelCollection
+    {
+        $client = $this->clientFactory->createClientForSalesChannel($order->getSalesChannelId(), $context);
+
+        $config = $this->configService->getConfiguration($order->getSalesChannelId(), $context);
+
+        /** @var OrderAttributeStruct $orderAttributes */
+        $orderAttributes = $this->attributeFactory->createFromEntity($order, $context);
+        $product = $this->productService->getProduct($orderAttributes->getProductId(), $context);
+
+        $recipientAddress = DTOBuilder::buildAddressDTOFromSenderAddressConfiguration($config->getReturnAddress());
+        $senderAddress = DTOBuilder::buildAddressDTOFromAddressEntity($order->getPrimaryOrderDelivery()->getShippingOrderAddress());
+        $contact = new ContactDTO(
+            firstName: $order->getPrimaryOrderDelivery()->getShippingOrderAddress()->getFirstName(),
+            lastName: $order->getPrimaryOrderDelivery()->getShippingOrderAddress()->getLastName(),
+            email: $order->getOrderCustomer()->getEmail(),
+            phone: $order->getPrimaryOrderDelivery()->getShippingOrderAddress()->getPhoneNumber(),
+        );
+        $labelSettings = DTOBuilder::buildLabelSettingsDTO($config);
+
+        $shipment = new ShipmentDTO(
+            shipmentType: new StandardShipment(),
+            packageType: match ($product->getDeliveryType()) {
+                DeliveryType::MAILBOX => PackageType::Letter,
+                default => PackageType::Package,
+            },
+            action: ShipmentDTO::CREATE_LABEL | ($confirm ? ShipmentDTO::PREANNOUNCE : 0),
+            reference: sprintf('Order %s', $order->getOrderNumber()),
+        );
+
+        $shipmentOptions = new ShipmentOptionsDTO(
+            productCode: match($product->getDestinationZone()) { // Zone of the original receiver
+                Zone::NL => match($recipientAddress->getCountryIso()) { // CountryISO of the merchant's return address.
+                    'NL' => $config->getReturnAddress()->isUseHomeAddress() ? '3285' : '2285',
+                    'BE' => '4785',
+                    default => throw new \RuntimeException('Invalid destination zone'),
+                },
+                Zone::BE => match($recipientAddress->getCountryIso()) {
+                    'NL' => '3250',
+                    'BE' => '4882',
+                    default => throw new \RuntimeException('Invalid destination zone'),
+                },
+                default => throw new \RuntimeException('Invalid destination zone'),
+            }
+        );
+
+        $shipmentItems = $order->getLineItems()->map(fn(OrderLineItemEntity $item) => DTOBuilder::buildShipmentItemDTO($item, $config));
+
+        return $client->createSmartReturn(
+            shipmentDTO: $shipment,
+            senderAddressDTO: $senderAddress,
+            recipientAddressDTO: $recipientAddress,
+            contactDTO: $contact,
+            shipmentOptionsDTO: $shipmentOptions,
+            shipmentItemDTOs: $shipmentItems,
+            labelSettingsDTO: $labelSettings,
         );
     }
 }
