@@ -10,7 +10,6 @@ use Firstred\PostNL\Exception\HttpClientException;
 use Firstred\PostNL\Exception\InvalidArgumentException;
 use Firstred\PostNL\Exception\InvalidConfigurationException;
 use Firstred\PostNL\Exception\ResponseException;
-use PostNL\Shopware6\Component\PostNL\Entity\Response\PostalCodeResponse;
 use PostNL\Shopware6\Service\PostNL\PostalCodeService;
 use PostNL\Shopware6\Struct\PostalCodeCollection;
 use Psr\Log\LoggerInterface;

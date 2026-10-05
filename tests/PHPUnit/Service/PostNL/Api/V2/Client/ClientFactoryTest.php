@@ -7,13 +7,13 @@ namespace PostNL\Shopware6\PHPUnit\Service\PostNL\Api\V2\Client;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
-use PostNL\Shopware6\Component\PostNL\Factory\GuzzleRequestFactory;
-use PostNL\Shopware6\Component\PostNL\PostNL;
-use PostNL\Shopware6\Component\PostNL\Service\PostalcodeCheckService;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\CustomerCredentialsDTO as CommonCustomerCredentialsDTO;
 use PostNL\Shopware6\Service\PostNL\Api\V2\Client\Client;
 use PostNL\Shopware6\Service\PostNL\Api\V2\Client\ClientFactory;
 use PostNL\Shopware6\Service\PostNL\Api\V2\DTO\CustomerCredentialsDTO as V2CustomerCredentialsDTO;
+use PostNL\Shopware6\Service\PostNL\Api\V2\SDK\Extension\PostcodeCheck\Service\PostalcodeCheckService;
+use PostNL\Shopware6\Service\PostNL\Api\V2\SDK\Factory\GuzzleRequestFactory;
+use PostNL\Shopware6\Service\PostNL\Api\V2\SDK\PostNL;
 use PostNL\Shopware6\Service\PostNL\VersionProvider;
 use Psr\Log\NullLogger;
 

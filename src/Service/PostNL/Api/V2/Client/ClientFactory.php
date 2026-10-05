@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace PostNL\Shopware6\Service\PostNL\Api\V2\Client;
 
 use Firstred\PostNL\Entity\Customer;
-use PostNL\Shopware6\Component\PostNL\Factory\GuzzleRequestFactory;
-use PostNL\Shopware6\Component\PostNL\PostNL;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Client\ClientFactoryInterface;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\CustomerCredentialsDTO;
 use PostNL\Shopware6\Service\PostNL\Api\V2\DTO\CustomerCredentialsDTO as CustomerCredentialsV2;
+use PostNL\Shopware6\Service\PostNL\Api\V2\SDK\Factory\GuzzleRequestFactory;
+use PostNL\Shopware6\Service\PostNL\Api\V2\SDK\PostNL;
 use PostNL\Shopware6\Service\PostNL\VersionProvider;
 use Psr\Log\LoggerInterface;
 

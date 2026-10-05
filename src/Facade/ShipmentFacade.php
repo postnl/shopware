@@ -3,14 +3,12 @@ declare(strict_types=1);
 
 namespace PostNL\Shopware6\Facade;
 
-use PostNL\Shopware6\Component\PostNL\Entity\Response\ActivateReturnResponse;
 use PostNL\Shopware6\Defaults;
 use PostNL\Shopware6\Service\PostNL\AbstractShipmentService;
 use PostNL\Shopware6\Service\PostNL\Delivery\Zone\ZoneService;
 use PostNL\Shopware6\Service\PostNL\Label\Label;
 use PostNL\Shopware6\Service\PostNL\Label\MergedLabelResponse;
 use PostNL\Shopware6\Service\PostNL\LabelMailer;
-use PostNL\Shopware6\Service\PostNL\ShipmentService;
 use PostNL\Shopware6\Service\Shopware\ConfigService;
 use PostNL\Shopware6\Service\Shopware\DataExtractor\OrderDataExtractor;
 use PostNL\Shopware6\Service\Shopware\OrderService;

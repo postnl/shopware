@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace PostNL\Shopware6\Struct;
 
-use PostNL\Shopware6\Component\PostNL\Entity\Response\PostalCodeResult;
+use PostNL\Shopware6\Service\PostNL\Api\V2\SDK\Extension\PostcodeCheck\Entity\Response\PostalCodeResult;
 use Shopware\Core\Framework\Struct\Struct;
 
 class PostalCodeStruct extends Struct
