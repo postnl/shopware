@@ -42,7 +42,6 @@ interface ClientInterface
         ShipmentOptionsDTO $shipmentOptionsDTO,
         array $shipmentItemDTOs,
         LabelSettingsDTO $labelSettingsDTO = new LabelSettingsDTO(),
-        ?InternationalShipmentDTO $internationalShipmentDTO = null,
     ): LabelCollection;
 
     public function hydrateShipmentDates(

@@ -78,7 +78,6 @@ class Client implements ClientInterface
         ShipmentOptionsDTO        $shipmentOptionsDTO,
         array                     $shipmentItemDTOs,
         LabelSettingsDTO          $labelSettingsDTO = new LabelSettingsDTO(),
-        ?InternationalShipmentDTO $internationalShipmentDTO = null,
     ): LabelCollection
     {
         if (!$this->shipmentService instanceof ShipmentService) {
@@ -93,7 +92,6 @@ class Client implements ClientInterface
             $shipmentOptionsDTO,
             $shipmentItemDTOs,
             $labelSettingsDTO,
-            $internationalShipmentDTO,
         );
     }
 
