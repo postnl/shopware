@@ -266,6 +266,8 @@ dd($shipments);
                     $product->getInsurancePlus() => InternationalTrackingType::InsuredPlus,
                     $product->getInsurance() => InternationalTrackingType::Insured,
                     default => InternationalTrackingType::TrackTrace,
+                    // This is a specific state for mailbox, but becuase the type defaults to track and trace we look at the inverse of the track and trace boolean on the product.
+                    $product->getDeliveryType() === 'mailbox' && !$product->getTrackAndTrace() => InternationalTrackingType::Untracked,
                 },
                 currency: $order->getCurrency()->getIsoCode(),
                 documentNumber: $order

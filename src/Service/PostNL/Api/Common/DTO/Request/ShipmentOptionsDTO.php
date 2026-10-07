@@ -8,6 +8,7 @@ use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\DataTransferObject;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\AgeCheck;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\ConfirmationType;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\DeliveryWindow;
+use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\MailboxDuration;
 
 class ShipmentOptionsDTO extends DataTransferObject
 {
@@ -18,6 +19,7 @@ class ShipmentOptionsDTO extends DataTransferObject
         protected ?bool             $adrLq = null,
         protected ?bool             $registered = null,
         protected ?DeliveryWindow   $deliveryWindow = null,
+        protected ?MailboxDuration  $mailboxDuration = null,
         protected ?AgeCheck         $ageCheck = null,
         protected ?ConfirmationType $confirmation = null,
         protected ?float            $insuredValue = null,
@@ -81,6 +83,16 @@ class ShipmentOptionsDTO extends DataTransferObject
     public function setDeliveryWindow(?DeliveryWindow $deliveryWindow): void
     {
         $this->deliveryWindow = $deliveryWindow;
+    }
+
+    public function getMailboxDuration(): ?MailboxDuration
+    {
+        return $this->mailboxDuration;
+    }
+
+    public function setMailboxDuration(?MailboxDuration $mailboxDuration): void
+    {
+        $this->mailboxDuration = $mailboxDuration;
     }
 
     public function getAgeCheck(): ?AgeCheck

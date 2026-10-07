@@ -10,6 +10,7 @@ use Postnl\Sdk\Enums\Payload\Bundle;
 use Postnl\Sdk\Enums\Payload\Country;
 use Postnl\Sdk\Enums\Payload\Currency;
 use Postnl\Sdk\Enums\Payload\DeliveryConfirmation;
+use Postnl\Sdk\Enums\Payload\DeliveryWindowDuration;
 use Postnl\Sdk\Enums\Payload\DeliveryWindowGuaranteed;
 use Postnl\Sdk\Enums\Payload\DeliveryWindowService;
 use Postnl\Sdk\Enums\Payload\LabelOutputType as PostnlLabelOutputType;
@@ -59,9 +60,10 @@ use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\ConfirmationType;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\DeliveryWindow;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\InternationalTrackingType;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelOrientation;
-use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelResolution;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelOutputType;
+use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelResolution;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelType;
+use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\MailboxDuration;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\PackageType;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\TransactionCode;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\Zone;
@@ -71,7 +73,7 @@ use Psr\Log\NullLogger;
 class ShipmentService
 {
     public function __construct(
-        protected Client $client,
+        protected Client          $client,
         protected LoggerInterface $logger = new NullLogger(),
     ) {}
 
@@ -122,7 +124,8 @@ class ShipmentService
         ShipmentOptionsDTO $shipmentOptionsDTO,
         array              $shipmentItemDTOs,
         LabelSettingsDTO   $labelSettingsDTO = new LabelSettingsDTO(),
-    ): LabelCollection {
+    ): LabelCollection
+    {
         $request = $this->buildReturnShipment(
             $shipmentDTO,
             $senderAddressDTO,
@@ -149,7 +152,7 @@ class ShipmentService
         return (new ShipmentDeliveryRequest())
             ->shipmentType(
                 shipmentType: match ($shipmentDTO->getPackageType()) {
-                    PackageType::Letter => PostnlShipmentType::Letter,
+                    PackageType::Letter => PostnlShipmentType::LetterBox,
                     default => PostnlShipmentType::Parcel,
                 }
             )
@@ -266,8 +269,8 @@ class ShipmentService
     /** @param ShipmentItemDTO[] $shipmentItemDTOs */
     protected function hydrateReturnItems(
         ReturnShipmentRequest $request,
-        ShipmentDTO             $shipmentDTO,
-        array                   $shipmentItemDTOs,
+        ShipmentDTO           $shipmentDTO,
+        array                 $shipmentItemDTOs,
     ): void
     {
         foreach ($shipmentItemDTOs as $item) {
@@ -290,11 +293,10 @@ class ShipmentService
 
     protected function hydrateLabelSettings(
         ShipmentDeliveryRequest|ReturnShipmentRequest $request,
-        AddressDTO $senderAddressDTO,
-        LabelSettingsDTO        $labelSettingsDTO,
+        AddressDTO                                    $senderAddressDTO,
+        LabelSettingsDTO                              $labelSettingsDTO,
     ): void
     {
-
         $request->labelSettings(
             new LabelSettings(
                 outputType: match ($labelSettingsDTO->getLabelType()) {
@@ -318,25 +320,25 @@ class ShipmentService
                     default => LabelPageOrientation::Landscape,
                     LabelOrientation::Portrait => LabelPageOrientation::Portrait,
                 },
-            /**
-             * Disabled. We will merge PDFs ourselves.
-             *
-             * Passing null will create a single A6 label in the 'label' field of the response.
-             * Passing LabelMergeType::SinglePdf will create a single A6 label in the 'mergedLabel' field of the response.
-             * Passing LabelMergeType::PdfA6ToA4 will create a combined A4 label in the 'mergedLabel' field of the response.
-             *
-             * mergeType: null,
-             * positioning: match ($labelSettingsDTO->getLabelPosition()) {
-             * default => null,
-             * LabelPosition::TOP_LEFT => LabelPositioning::TopLeft,
-             * LabelPosition::TOP_RIGHT => LabelPositioning::TopRight,
-             * LabelPosition::BOTTOM_LEFT => LabelPositioning::BottomLeft,
-             * LabelPosition::BOTTOM_RIGHT => LabelPositioning::BottomRight,
-             * },
-             *
-             * /**/
-                printMethod: match($request::class) {
-                    ReturnShipmentRequest::class => match($senderAddressDTO->getCountryIso()) {
+                /**
+                 * Disabled. We will merge PDFs ourselves.
+                 *
+                 * Passing null will create a single A6 label in the 'label' field of the response.
+                 * Passing LabelMergeType::SinglePdf will create a single A6 label in the 'mergedLabel' field of the response.
+                 * Passing LabelMergeType::PdfA6ToA4 will create a combined A4 label in the 'mergedLabel' field of the response.
+                 *
+                 * mergeType: null,
+                 * positioning: match ($labelSettingsDTO->getLabelPosition()) {
+                 * default => null,
+                 * LabelPosition::TOP_LEFT => LabelPositioning::TopLeft,
+                 * LabelPosition::TOP_RIGHT => LabelPositioning::TopRight,
+                 * LabelPosition::BOTTOM_LEFT => LabelPositioning::BottomLeft,
+                 * LabelPosition::BOTTOM_RIGHT => LabelPositioning::BottomRight,
+                 * },
+                 *
+                 * /**/
+                printMethod: match ($request::class) {
+                    ReturnShipmentRequest::class => match ($senderAddressDTO->getCountryIso()) {
                         'NL' => LabelPrintMethod::Retail,
                         'BE' => LabelPrintMethod::Consumer,
                         default => null,
@@ -368,6 +370,11 @@ class ShipmentService
                         DeliveryWindow::Guaranteed_1000 => DeliveryWindowGuaranteed::Before_10_00,
                         DeliveryWindow::Guaranteed_1200 => DeliveryWindowGuaranteed::Before_12_00,
                         DeliveryWindow::Guaranteed_1700 => DeliveryWindowGuaranteed::Before_17_00,
+                    },
+                    duration: match ($shipmentOptionsDTO->getMailboxDuration()) {
+                        MailboxDuration::In24Hours => DeliveryWindowDuration::WITHIN_24_HOURS,
+                        MailboxDuration::In48Hours => DeliveryWindowDuration::NON_24_HOURS,
+                        default => null,
                     }
                 ),
                 minimalAgeCheck: match ($shipmentOptionsDTO->getAgeCheck()) {
@@ -443,6 +450,7 @@ class ShipmentService
                 bundle: match ($internationalShipmentDTO->getTrackingType()) {
                     InternationalTrackingType::Insured => Bundle::Insured,
                     InternationalTrackingType::InsuredPlus => Bundle::InsuredPlus,
+                    InternationalTrackingType::Untracked => Bundle::Untracked,
                     default => Bundle::TrackTrace
                 }
             )
@@ -467,44 +475,50 @@ class ShipmentService
     {
         $labels = new LabelCollection();
 
-        foreach($response->items() as $item) {
-            if($response instanceof ConfirmingResponseInterface) {
-                if($item->barcode) {
-                    $labels->add(new LabelDTO(
-                        barcode: $item->barcode,
-                        labelType: LabelType::Label,
-                    ));
+        foreach ($response->items() as $item) {
+            if ($response instanceof ConfirmingResponseInterface) {
+                if ($item->barcode) {
+                    $labels->add(
+                        new LabelDTO(
+                            barcode: $item->barcode,
+                            labelType: LabelType::Label,
+                        )
+                    );
                 }
 
-                if($item->returnBarcode) {
-                    $labels->add(new LabelDTO(
-                        barcode: $item->returnBarcode,
-                        labelType: LabelType::ReturnLabel,
-                    ));
+                if ($item->returnBarcode) {
+                    $labels->add(
+                        new LabelDTO(
+                            barcode: $item->returnBarcode,
+                            labelType: LabelType::ReturnLabel,
+                        )
+                    );
                 }
             }
 
-            foreach($item->labels as $responseLabel) {
-                $labels->add(new LabelDTO(
-                    barcode: match($responseLabel->labelType) {
-                        "Label" => $item->barcode,
-                        "Return Label" => $item->returnBarcode,
-                        default => null,
-                    },
-                    content: $responseLabel->label,
-                    outputType: match($responseLabel->outputType) {
-                        default => LabelOutputType::PDF,
-                        PostnlLabelOutputType::GIF => LabelOutputType::GIF,
-                        PostnlLabelOutputType::PNG => LabelOutputType::PNG,
-                        PostnlLabelOutputType::JPG => LabelOutputType::JPG,
-                        PostnlLabelOutputType::ZPL => LabelOutputType::ZPL,
-                    },
-                    labelType: match($responseLabel->labelType) {
-                        default => LabelType::Label,
-                        "Return Label" => LabelType::ReturnLabel,
-                        "PrintcodeLabel" => LabelType::PrintcodeLabel,
-                    },
-                ));
+            foreach ($item->labels as $responseLabel) {
+                $labels->add(
+                    new LabelDTO(
+                        barcode: match ($responseLabel->labelType) {
+                            "Label" => $item->barcode,
+                            "Return Label" => $item->returnBarcode,
+                            default => null,
+                        },
+                        content: $responseLabel->label,
+                        outputType: match ($responseLabel->outputType) {
+                            default => LabelOutputType::PDF,
+                            PostnlLabelOutputType::GIF => LabelOutputType::GIF,
+                            PostnlLabelOutputType::PNG => LabelOutputType::PNG,
+                            PostnlLabelOutputType::JPG => LabelOutputType::JPG,
+                            PostnlLabelOutputType::ZPL => LabelOutputType::ZPL,
+                        },
+                        labelType: match ($responseLabel->labelType) {
+                            default => LabelType::Label,
+                            "Return Label" => LabelType::ReturnLabel,
+                            "PrintcodeLabel" => LabelType::PrintcodeLabel,
+                        },
+                    )
+                );
             }
         }
 
