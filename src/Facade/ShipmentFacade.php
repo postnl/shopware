@@ -1,21 +1,20 @@
 <?php
+
 declare(strict_types=1);
 
 namespace PostNL\Shopware6\Facade;
 
-use PostNL\Shopware6\Defaults;
-use PostNL\Shopware6\Service\PostNL\AbstractShipmentService;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\LabelDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelType;
 use PostNL\Shopware6\Service\PostNL\Delivery\Zone\ZoneService;
 use PostNL\Shopware6\Service\PostNL\Label\Label;
-use PostNL\Shopware6\Service\PostNL\Label\MergedLabelResponse;
+use PostNL\Shopware6\Service\PostNL\Label\LabelInterface;
 use PostNL\Shopware6\Service\PostNL\LabelMailer;
+use PostNL\Shopware6\Service\PostNL\ShipmentService;
 use PostNL\Shopware6\Service\Shopware\ConfigService;
 use PostNL\Shopware6\Service\Shopware\DataExtractor\OrderDataExtractor;
 use PostNL\Shopware6\Service\Shopware\OrderService;
 use PostNL\Shopware6\Struct\Attribute\OrderReturnAttributeStruct;
-use Shopware\Core\Checkout\Order\OrderEntity;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\Struct\ArrayStruct;
 use Shopware\Core\Framework\Struct\StructCollection;
@@ -24,36 +23,12 @@ class ShipmentFacade
 {
 
     public function __construct(
-        protected ConfigService           $configService,
-        protected OrderService            $orderService,
-        protected OrderDataExtractor      $orderDataExtractor,
-        protected AbstractShipmentService $shipmentService,
-        protected LabelMailer             $mailer
+        protected ConfigService      $configService,
+        protected OrderService       $orderService,
+        protected OrderDataExtractor $orderDataExtractor,
+        protected ShipmentService    $shipmentService,
+        protected LabelMailer        $mailer
     ) {}
-
-    /**
-     * @deprecated Generating barcodes is no longer supported as V4 can only generate domestic labels. Rely on automatic generation by the API for barcodes.
-     * @param string[] $orderIds
-     * @param Context  $context
-     * @return array<string, string>
-     * @throws \Firstred\PostNL\Exception\PostNLException
-     */
-    public function generateBarcodes(array $orderIds, Context $context): array
-    {
-        $orders = $this->orderService->getOrders($orderIds, $context);
-
-        $ordersWithoutBarcode = $orders->filter(
-            function (OrderEntity $order) {
-                $customFields = $order->getCustomFields() ?? [];
-                if (!array_key_exists(Defaults::CUSTOM_FIELDS_KEY, $customFields)) {
-                    return false;
-                }
-                return !array_key_exists('barCode', $customFields[Defaults::CUSTOM_FIELDS_KEY]);
-            }
-        );
-
-        return $this->shipmentService->generateBarcodesForOrders($ordersWithoutBarcode, $context);
-    }
 
     /**
      * @param string[] $orderIds
@@ -123,18 +98,17 @@ class ShipmentFacade
      * @param string[] $orderIds
      * @param bool     $confirmShipments
      * @param Context  $context
-     * @return MergedLabelResponse
+     * @return LabelInterface
      */
     public function shipOrders(
         array   $orderIds,
         bool    $confirmShipments,
         Context $context
-    ): MergedLabelResponse
+    ): LabelInterface
     {
         $orders = $this->orderService->getOrders($orderIds, $context);
         return $this->shipmentService->shipOrders($orders, $confirmShipments, $context);
     }
-
 
     public function createSmartReturnForOrders(array $orderIds, string $mailTemplateId, Context $context): StructCollection
     {

@@ -22,7 +22,10 @@ use PostNL\Shopware6\Service\PostNL\Delivery\Zone\Zone;
 use PostNL\Shopware6\Service\PostNL\Factory\ApiFactory;
 use PostNL\Shopware6\Service\PostNL\Label\Extractor\LabelExtractorInterface;
 use PostNL\Shopware6\Service\PostNL\Label\Label;
+use PostNL\Shopware6\Service\PostNL\Label\LabelDefaults;
 use PostNL\Shopware6\Service\PostNL\Label\LabelInterface;
+use PostNL\Shopware6\Service\PostNL\Label\MergedLabelResponse;
+use PostNL\Shopware6\Service\PostNL\Label\PrinterFileType;
 use PostNL\Shopware6\Service\PostNL\Product\ProductService;
 use PostNL\Shopware6\Service\Shopware\ConfigService;
 use PostNL\Shopware6\Service\Shopware\DataExtractor\OrderDataExtractor;
@@ -36,7 +39,7 @@ use Shopware\Core\Checkout\Order\OrderEntity;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\Plugin\Exception\DecorationPatternException;
 
-class ShipmentService extends AbstractShipmentService
+class ShipmentService
 {
     public function __construct(
         protected ClientFactory  $clientFactory,
@@ -45,74 +48,13 @@ class ShipmentService extends AbstractShipmentService
         protected OrderDataExtractor      $orderDataExtractor,
         protected OrderService            $orderService,
         protected ConfigService           $configService,
-        LabelService                      $labelService,
+        protected LabelService                      $labelService,
         protected ShipmentBuilder         $shipmentBuilder,
         protected LabelExtractorInterface $labelExtractor,
         protected AttributeFactory        $attributeFactory,
         protected ProductService          $productService
     )
     {
-        parent::__construct($labelService);
-    }
-
-    public function getDecorated(): AbstractShipmentService
-    {
-        throw new DecorationPatternException(self::class);
-    }
-
-    /**
-     * @param OrderCollection $orders
-     * @param Context         $context
-     * @return array<string, string>
-     * @deprecated Generating barcodes is no longer supported as V4 can only generate domestic labels. Rely on automatic generation by the API for barcodes.
-     */
-    public function generateBarcodesForOrders(OrderCollection $orders, Context $context): array
-    {
-        return [];
-    }
-
-    /**
-     * @param OrderEntity $order
-     * @param bool        $confirm
-     * @param Context     $context
-     * @return LabelInterface[]
-     * @throws PostNLException
-     * @throws \Firstred\PostNL\Exception\HttpClientException
-     * @throws \Firstred\PostNL\Exception\InvalidArgumentException
-     * @throws \Firstred\PostNL\Exception\NotSupportedException
-     * @throws \Firstred\PostNL\Exception\ResponseException
-     * @throws \Psr\Cache\InvalidArgumentException
-     * @throws \setasign\Fpdi\PdfParser\CrossReference\CrossReferenceException
-     * @throws \setasign\Fpdi\PdfParser\Filter\FilterException
-     * @throws \setasign\Fpdi\PdfParser\PdfParserException
-     * @throws \setasign\Fpdi\PdfParser\Type\PdfTypeException
-     * @throws \setasign\Fpdi\PdfReader\PdfReaderException
-     * @deprecated
-     */
-    public function shipOrder(OrderEntity $order, bool $confirm, Context $context): array
-    {
-        $apiClient = $this->apiFactory->createClientForSalesChannel($order->getSalesChannelId(), $context);
-//        $config = $this->configService->getConfiguration($order->getSalesChannelId(), $context);
-
-        // TODO get from config
-        $printerType = 'GraphicFile|PDF';
-
-        /** @var OrderAttributeStruct $orderAttributes */
-        $orderAttributes = $this->attributeFactory->createFromEntity($order, $context);
-        $product = $this->productService->getProduct($orderAttributes->getProductId(), $context);
-
-        if ($product->getDeliveryType() === DeliveryType::MAILBOX) {
-            // Mailbox always needs to be confirmed, regardless of what has been selected.
-            $confirm = true;
-        }
-
-        return $this->createLabelsForOrders(
-            new OrderCollection([$order]),
-            $apiClient,
-            $printerType,
-            $confirm,
-            $context
-        );
     }
 
     /**
@@ -154,52 +96,6 @@ class ShipmentService extends AbstractShipmentService
         }
 
         return $this->mergeLabels($labels, 'pdf');
-    }
-
-    /**
-     * @param OrderCollection $orders
-     * @param PostNL          $apiClient
-     * @param string          $printerType
-     * @param bool            $confirm
-     * @param Context         $context
-     * @return LabelInterface[]
-     * @throws PostNLException
-     * @throws \Firstred\PostNL\Exception\HttpClientException
-     * @throws \Firstred\PostNL\Exception\InvalidArgumentException
-     * @throws \Firstred\PostNL\Exception\NotSupportedException
-     * @throws \Firstred\PostNL\Exception\ResponseException
-     * @throws \Psr\Cache\InvalidArgumentException
-     * @deprecated
-     */
-    private function createLabelsForOrders(
-        OrderCollection $orders,
-        PostNL          $apiClient,
-        string          $printerType,
-        bool            $confirm,
-        Context         $context
-    ): array
-    {
-        $shipments = [];
-        foreach ($orders as $order) {
-            $shipments[] = $this->shipmentBuilder->buildShipment($order, $context);
-        }
-dd($shipments);
-        /** @noinspection PhpUnhandledExceptionInspection */
-        $labelResponses = $apiClient->sendShipments(
-            $shipments,
-            $printerType,
-            $confirm
-        );
-
-        $labels = $this->labelExtractor->extract($labelResponses);
-
-        if ($confirm) {
-            foreach ($orders as $order) {
-                $this->orderService->updateOrderCustomFields($order->getId(), ['confirm' => $confirm], $context);
-            }
-        }
-
-        return $labels;
     }
 
     public function createLabelsForOrderNew(
@@ -353,5 +249,72 @@ dd($shipments);
             shipmentItemDTOs: $shipmentItems,
             labelSettingsDTO: $labelSettings,
         );
+    }
+
+    /**
+     * @param LabelInterface[]  $labels
+     * @param string $labelFormat
+     * @param string $pdfLabelFormat
+     * @return LabelInterface
+     * @throws \setasign\Fpdi\PdfParser\CrossReference\CrossReferenceException
+     * @throws \setasign\Fpdi\PdfParser\Filter\FilterException
+     * @throws \setasign\Fpdi\PdfParser\PdfParserException
+     * @throws \setasign\Fpdi\PdfParser\Type\PdfTypeException
+     * @throws \setasign\Fpdi\PdfReader\PdfReaderException
+     */
+    protected function mergeLabels(
+        array  $labels,
+        string $labelFormat,
+        string $pdfLabelFormat = LabelDefaults::LABEL_FORMAT_A4
+    ): LabelInterface
+    {
+        switch ($labelFormat) {
+            default:
+            case PrinterFileType::PDF:
+                return new MergedLabelResponse(PrinterFileType::PDF, $this->labelService->mergeLabels($labels, [], $pdfLabelFormat));
+            case PrinterFileType::GIF:
+            case PrinterFileType::JPG:
+                //Merge into one zip
+                if (count($labels) == 1) {
+                    return new MergedLabelResponse($labelFormat, $labels[0]->getContent());
+                }
+                $base64ZipString = $this->zipImages($labels, $labelFormat);
+
+                return new MergedLabelResponse('zip', $base64ZipString);
+            case PrinterFileType::ZPL:
+                //Merge into one string
+                $mergedLabel = '';
+                foreach ($labels as $label) {
+                    $mergedLabel .= " " . base64_decode($label->getContent());
+                }
+                return new MergedLabelResponse(PrinterFileType::ZPL, base64_encode($mergedLabel));
+        }
+    }
+
+    /**
+     * @param Label[] $labels
+     * @param string  $labelFormat
+     * @return string
+     */
+    protected function zipImages(array $labels, string $labelFormat): string
+    {
+        $zip = new ZipArchive();
+        $filePath = 'PostNL_Labels_' . date('YmdHis');
+        $zip->open($filePath, ZipArchive::CREATE);
+
+        foreach ($labels as $label) {
+            $zip->addFromString(
+                sprintf(
+                    '%s_%s.%s',
+                    $label->getBarcode(),
+                    str_replace(' ', '_', $label->getType()),
+                    $labelFormat
+                ),
+                base64_decode($label->getContent())
+            );
+        }
+
+        $zip->close();
+        return base64_encode(file_get_contents($filePath));
     }
 }
