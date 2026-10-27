@@ -14,6 +14,9 @@ use Postnl\Sdk\Service\Confirming\Response\ConfirmingResponseItemsCollection;
 use Postnl\Sdk\Service\Labelling\LabellingServiceInterface;
 use Postnl\Sdk\Service\Labelling\Response\LabellingResponseInterface;
 use Postnl\Sdk\Service\Labelling\Response\LabellingResponseItemsCollection;
+use Postnl\Sdk\Service\ReturnShipment\Response\ReturnShipmentResponseInterface;
+use Postnl\Sdk\Service\ReturnShipment\Response\ReturnShipmentResponseItemsCollection;
+use Postnl\Sdk\Service\ReturnShipment\ReturnShipmentServiceInterface;
 use Postnl\Sdk\Service\ShipmentDelivery\Response\ShipmentDeliveryResponseInterface;
 use Postnl\Sdk\Service\ShipmentDelivery\Response\ShipmentDeliveryResponseItemsCollection;
 use Postnl\Sdk\Service\ShipmentDelivery\ShipmentDeliveryServiceInterface;
@@ -38,6 +41,7 @@ use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelOrientation;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelOutputType;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelResolution;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelType;
+use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\MailboxDuration;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\PackageType;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\TransactionCode;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\Zone;
@@ -58,6 +62,7 @@ use Psr\Log\NullLogger;
 #[UsesClass(LabelCollection::class)]
 #[UsesClass(LabelDTO::class)]
 #[UsesClass(Zone::class)]
+#[UsesClass(MailboxDuration::class)]
 class ShipmentServiceTest extends TestCase
 {
     use PostnlClientTestHelper;
@@ -335,5 +340,162 @@ class ShipmentServiceTest extends TestCase
             new LabelSettingsDTO(),
             null
         );
+    }
+
+    public function testCreateSmartReturn(): void
+    {
+        $responseLabel = (object)[
+            'label' => 'RETURN_CONTENT',
+            'outputType' => PostnlLabelOutputType::PDF,
+            'labelType' => 'Return Label',
+        ];
+        $responseItem = (object)[
+            'barcode' => null,
+            'returnBarcode' => '3S-RETURN-V4',
+            'labels' => [$responseLabel],
+        ];
+
+        $itemsCollection = $this->createSdkCollection(ReturnShipmentResponseItemsCollection::class, [$responseItem]);
+
+        $response = $this->createStub(ReturnShipmentResponseInterface::class);
+        $response->method('items')->willReturn($itemsCollection);
+
+        $returnService = $this->createStub(ReturnShipmentServiceInterface::class);
+        $returnService->method('generateReturn')->willReturn($response);
+
+        $client = $this->createPostnlClient([
+            ReturnShipmentServiceInterface::class => $returnService,
+        ]);
+        $service = new ShipmentService($client, new NullLogger());
+
+        $shipmentDTO = new ShipmentDTO(
+            shipmentType: new StandardShipment(),
+            packageType: PackageType::Parcel,
+            action: ShipmentDTO::CREATE_LABEL,
+            handoverDate: new \DateTimeImmutable('2026-10-01'),
+            deliveryDate: new \DateTimeImmutable('2026-10-02'),
+            barcode: '3S-RETURN-V4'
+        );
+        $sender = new AddressDTO(countryIso: 'NL', postalCode: '1000AA', street: 'Senderstraat', houseNumber: '1', city: 'Amsterdam');
+        $recipient = new AddressDTO(countryIso: 'NL', postalCode: '2000BB', fullAddress: 'Recstraat 2', city: 'Haarlem');
+        $contact = new ContactDTO(firstName: 'John', lastName: 'Doe', email: 'john@example.com', phone: '0612345678');
+        $options = new ShipmentOptionsDTO(productCode: '2285');
+        $items = [new ShipmentItemDTO(label: 'Item 1', quantity: 1, weightInGrams: 500)];
+
+        $labels = $service->createSmartReturn(
+            $shipmentDTO,
+            $sender,
+            $recipient,
+            $contact,
+            $options,
+            $items
+        );
+
+        $this->assertCount(1, $labels);
+        $this->assertSame('3S-RETURN-V4', $labels->first()->getBarcode());
+        $this->assertSame(LabelType::ReturnLabel, $labels->first()->getLabelType());
+    }
+
+    public function testCreateShipmentWithMailboxDuration(): void
+    {
+        $responseLabel = (object)[
+            'label' => 'CONTENT',
+            'outputType' => 'PDF',
+            'labelType' => 'Label',
+        ];
+        $responseItem = (object)[
+            'barcode' => '3S-MAILBOX',
+            'returnBarcode' => null,
+            'labels' => [$responseLabel],
+        ];
+
+        $itemsCollection = $this->createSdkCollection(LabellingResponseItemsCollection::class, [$responseItem]);
+
+        $response = $this->createStub(LabellingResponseInterface::class);
+        $response->method('items')->willReturn($itemsCollection);
+
+        $labellingService = $this->createStub(LabellingServiceInterface::class);
+        $labellingService->method('requestLabel')->willReturn($response);
+
+        $client = $this->createPostnlClient([
+            LabellingServiceInterface::class => $labellingService,
+        ]);
+        $service = new ShipmentService($client, new NullLogger());
+
+        $shipmentDTO = new ShipmentDTO(
+            shipmentType: new StandardShipment(),
+            packageType: PackageType::LetterBox,
+            action: ShipmentDTO::CREATE_LABEL,
+            handoverDate: new \DateTimeImmutable('2026-10-01'),
+            deliveryDate: new \DateTimeImmutable('2026-10-02')
+        );
+        $sender = new AddressDTO(countryIso: 'NL');
+        $recipient = new AddressDTO(countryIso: 'NL');
+        $contact = new ContactDTO(email: 'a@b.com');
+        $options = new ShipmentOptionsDTO(
+            productCode: '2928',
+            mailboxDuration: MailboxDuration::In24Hours
+        );
+
+        $labels = $service->createShipment(
+            $shipmentDTO,
+            $sender,
+            $recipient,
+            $contact,
+            $options,
+            []
+        );
+
+        $this->assertCount(1, $labels);
+    }
+
+    public function testCreateInternationalShipmentUntracked(): void
+    {
+        $itemsCollection = $this->createSdkCollection(LabellingResponseItemsCollection::class, []);
+
+        $response = $this->createStub(LabellingResponseInterface::class);
+        $response->method('items')->willReturn($itemsCollection);
+
+        $labellingService = $this->createStub(LabellingServiceInterface::class);
+        $labellingService->method('requestLabel')->willReturn($response);
+
+        $client = $this->createPostnlClient([
+            LabellingServiceInterface::class => $labellingService,
+        ]);
+        $service = new ShipmentService($client, new NullLogger());
+
+        $shipmentDTO = new ShipmentDTO(
+            shipmentType: new StandardShipment(),
+            packageType: PackageType::Packet,
+            action: ShipmentDTO::CREATE_LABEL,
+            handoverDate: new \DateTimeImmutable('2026-10-01'),
+            deliveryDate: new \DateTimeImmutable('2026-10-02')
+        );
+        $sender = new AddressDTO(countryIso: 'NL');
+        $recipientUS = new AddressDTO(countryIso: 'US', postalCode: '90210', city: 'Beverly Hills');
+        $contact = new ContactDTO(email: 'us@example.com');
+        $options = new ShipmentOptionsDTO(productCode: '4945');
+        $items = [
+            new ShipmentItemDTO(label: 'Item 1', quantity: 1, weightInGrams: 200, value: 10.0, countryOfOrigin: 'NL', hsCode: '123456')
+        ];
+        $intDTO = new InternationalShipmentDTO(
+            trackingType: InternationalTrackingType::Untracked,
+            currency: 'USD',
+            documentNumber: 'DOC-123',
+            transactionCode: TransactionCode::SaleOfGoods
+        );
+
+        $labels = $service->createShipment(
+            $shipmentDTO,
+            $sender,
+            $recipientUS,
+            $contact,
+            $options,
+            $items,
+            new LabelSettingsDTO(),
+            $intDTO
+        );
+
+        $this->assertCount(0, $labels);
     }
 }

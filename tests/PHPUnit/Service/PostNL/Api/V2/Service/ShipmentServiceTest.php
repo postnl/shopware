@@ -337,4 +337,66 @@ class ShipmentServiceTest extends TestCase
             null
         );
     }
+
+    public function testCreateSmartReturn(): void
+    {
+        $this->postNL->method('generateLabel')->willReturn($this->createDummyGenerateLabelResponse('3S-RETURN'));
+
+        $shipmentDTO = new ShipmentDTO(
+            shipmentType: new StandardShipment(),
+            packageType: PackageType::Parcel,
+            action: ShipmentDTO::CREATE_LABEL,
+            handoverDate: new \DateTimeImmutable('2026-10-01'),
+            deliveryDate: new \DateTimeImmutable('2026-10-02'),
+            barcode: '3S-RETURN'
+        );
+        $sender = new AddressDTO(countryIso: 'NL', postalCode: '1000AA', street: 'Senderstraat', houseNumber: '1', city: 'Amsterdam');
+        $recipient = new AddressDTO(countryIso: 'NL', postalCode: '2000BB', fullAddress: 'Recstraat 2', city: 'Haarlem');
+        $contact = new ContactDTO(firstName: 'John', lastName: 'Doe', email: 'john@example.com', phone: '0612345678');
+        $options = new ShipmentOptionsDTO(productCode: '2285');
+        $items = [new ShipmentItemDTO(label: 'Item 1', quantity: 1, weightInGrams: 500)];
+
+        $labels = $this->service->createSmartReturn(
+            $shipmentDTO,
+            $sender,
+            $recipient,
+            $contact,
+            $options,
+            $items
+        );
+
+        $this->assertCount(2, $labels);
+        $this->assertSame('3S-RETURN', $labels->first()->getBarcode());
+    }
+
+    public function testCreateSmartReturnWithOptions3250(): void
+    {
+        $this->postNL->method('generateLabel')->willReturn($this->createDummyGenerateLabelResponse('3S-RETURN-3250'));
+
+        $shipmentDTO = new ShipmentDTO(
+            shipmentType: new StandardShipment(),
+            packageType: PackageType::Parcel,
+            action: ShipmentDTO::CREATE_LABEL,
+            handoverDate: new \DateTimeImmutable('2026-10-01'),
+            deliveryDate: new \DateTimeImmutable('2026-10-02'),
+            barcode: '3S-RETURN-3250'
+        );
+        $sender = new AddressDTO(countryIso: 'NL', postalCode: '1000AA', street: 'Senderstraat', houseNumber: '1', city: 'Amsterdam');
+        $recipient = new AddressDTO(countryIso: 'NL', postalCode: '2000BB', fullAddress: 'Recstraat 2', city: 'Haarlem');
+        $contact = new ContactDTO(firstName: 'John', lastName: 'Doe', email: 'john@example.com', phone: '0612345678');
+        $options = new ShipmentOptionsDTO(productCode: '3250');
+        $items = [new ShipmentItemDTO(label: 'Item 1', quantity: 1, weightInGrams: 500)];
+
+        $labels = $this->service->createSmartReturn(
+            $shipmentDTO,
+            $sender,
+            $recipient,
+            $contact,
+            $options,
+            $items
+        );
+
+        $this->assertCount(2, $labels);
+        $this->assertSame('3S-RETURN-3250', $labels->first()->getBarcode());
+    }
 }

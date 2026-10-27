@@ -11,11 +11,13 @@ use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentOptionsDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\AgeCheck;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\ConfirmationType;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\DeliveryWindow;
+use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\MailboxDuration;
 
 #[CoversClass(ShipmentOptionsDTO::class)]
 #[UsesClass(AgeCheck::class)]
 #[UsesClass(ConfirmationType::class)]
 #[UsesClass(DeliveryWindow::class)]
+#[UsesClass(MailboxDuration::class)]
 class ShipmentOptionsDTOTest extends TestCase
 {
     public function testGettersAndSetters(): void
@@ -29,7 +31,8 @@ class ShipmentOptionsDTOTest extends TestCase
             deliveryWindow: DeliveryWindow::Evening,
             ageCheck: AgeCheck::Age18Plus,
             confirmation: ConfirmationType::Signature,
-            insuredValue: 500.0
+            insuredValue: 500.0,
+            mailboxDuration: MailboxDuration::In24Hours,
         );
 
         $this->assertSame('3085', $options->getProductCode());
@@ -41,6 +44,7 @@ class ShipmentOptionsDTOTest extends TestCase
         $this->assertSame(AgeCheck::Age18Plus, $options->getAgeCheck());
         $this->assertSame(ConfirmationType::Signature, $options->getConfirmation());
         $this->assertSame(500.0, $options->getInsuredValue());
+        $this->assertSame(MailboxDuration::In24Hours, $options->getMailboxDuration());
 
         $options->setProductCode('3089');
         $options->setStatedAddressOnly(false);
@@ -51,6 +55,7 @@ class ShipmentOptionsDTOTest extends TestCase
         $options->setAgeCheck(AgeCheck::Age16Plus);
         $options->setConfirmation(ConfirmationType::DeliveryCode);
         $options->setInsuredValue(1000.0);
+        $options->setMailboxDuration(MailboxDuration::In48Hours);
 
         $this->assertSame('3089', $options->getProductCode());
         $this->assertFalse($options->getStatedAddressOnly());
@@ -61,6 +66,7 @@ class ShipmentOptionsDTOTest extends TestCase
         $this->assertSame(AgeCheck::Age16Plus, $options->getAgeCheck());
         $this->assertSame(ConfirmationType::DeliveryCode, $options->getConfirmation());
         $this->assertSame(1000.0, $options->getInsuredValue());
+        $this->assertSame(MailboxDuration::In48Hours, $options->getMailboxDuration());
     }
 
     public function testDefaults(): void
@@ -76,5 +82,6 @@ class ShipmentOptionsDTOTest extends TestCase
         $this->assertNull($options->getAgeCheck());
         $this->assertNull($options->getConfirmation());
         $this->assertNull($options->getInsuredValue());
+        $this->assertNull($options->getMailboxDuration());
     }
 }

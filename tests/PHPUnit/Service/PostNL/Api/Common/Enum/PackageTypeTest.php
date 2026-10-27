@@ -14,8 +14,9 @@ class PackageTypeTest extends TestCase
     public function testCases(): void
     {
         $cases = PackageType::cases();
-        $this->assertCount(2, $cases);
-        $this->assertContains(PackageType::Parcel, $cases);
+        $this->assertCount(3, $cases);
         $this->assertContains(PackageType::LetterBox, $cases);
+        $this->assertContains(PackageType::Packet, $cases);
+        $this->assertContains(PackageType::Parcel, $cases);
     }
 }

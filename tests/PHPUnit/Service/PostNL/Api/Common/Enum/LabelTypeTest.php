@@ -14,8 +14,9 @@ class LabelTypeTest extends TestCase
     public function testCases(): void
     {
         $cases = LabelType::cases();
-        $this->assertCount(2, $cases);
+        $this->assertCount(3, $cases);
         $this->assertContains(LabelType::Label, $cases);
         $this->assertContains(LabelType::ReturnLabel, $cases);
+        $this->assertContains(LabelType::PrintcodeLabel, $cases);
     }
 }

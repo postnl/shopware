@@ -9,7 +9,7 @@ use Postnl\Sdk\Enums\Version;
 
 trait PostnlClientTestHelper
 {
-    private function createPostnlClient(array $services = []): PostnlClient
+    private function createPostnlClient(array $services = [], ?object $extensions = null): PostnlClient
     {
         $reflection = new \ReflectionClass(PostnlClient::class);
         $client = $reflection->newInstanceWithoutConstructor();
@@ -26,6 +26,12 @@ trait PostnlClientTestHelper
             $formattedServices[$interface . ':4'] = $service;
         }
         $servicesProp->setValue($client, $formattedServices);
+
+        if ($extensions !== null) {
+            $extensionsProp = $reflection->getProperty('extensions');
+            $extensionsProp->setAccessible(true);
+            $extensionsProp->setValue($client, $extensions);
+        }
 
         return $client;
     }

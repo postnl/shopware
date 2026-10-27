@@ -34,7 +34,12 @@ use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelType;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\PackageType;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\Zone;
 use PostNL\Shopware6\Service\PostNL\Api\V2\Client\Client;
-use PostNL\Shopware6\Service\PostNL\Api\V2\Enum\PrinterType;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\PostalCodeDTO;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\PostalCodeResultCollection;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\PostalCodeResultDTO;
+use PostNL\Shopware6\Service\PostNL\Api\V2\SDK\Extension\PostcodeCheck\Entity\Response\PostalCodeResponse;
+use PostNL\Shopware6\Service\PostNL\Api\V2\SDK\Extension\PostcodeCheck\Entity\Response\PostalCodeResult;
+use PostNL\Shopware6\Service\PostNL\Api\V2\Service\PostalCodeService;
 use PostNL\Shopware6\Service\PostNL\Api\V2\Service\PickupLocationService;
 use PostNL\Shopware6\Service\PostNL\Api\V2\Service\ShipmentDateService;
 use PostNL\Shopware6\Service\PostNL\Api\V2\Service\ShipmentService;
@@ -43,6 +48,7 @@ use Psr\Log\NullLogger;
 
 #[CoversClass(Client::class)]
 #[UsesClass(PickupLocationService::class)]
+#[UsesClass(PostalCodeService::class)]
 #[UsesClass(ShipmentDateService::class)]
 #[UsesClass(ShipmentService::class)]
 #[UsesClass(TimeframeService::class)]
@@ -50,6 +56,9 @@ use Psr\Log\NullLogger;
 #[UsesClass(AddressDTO::class)]
 #[UsesClass(ContactDTO::class)]
 #[UsesClass(LabelSettingsDTO::class)]
+#[UsesClass(PostalCodeDTO::class)]
+#[UsesClass(PostalCodeResultDTO::class)]
+#[UsesClass(PostalCodeResultCollection::class)]
 #[UsesClass(ShipmentDateDTO::class)]
 #[UsesClass(ShipmentDTO::class)]
 #[UsesClass(ShipmentItemDTO::class)]
@@ -63,7 +72,6 @@ use Psr\Log\NullLogger;
 #[UsesClass(LabelType::class)]
 #[UsesClass(PackageType::class)]
 #[UsesClass(Zone::class)]
-#[UsesClass(PrinterType::class)]
 class ClientTest extends TestCase
 {
     private PostNL $postNL;
@@ -182,5 +190,77 @@ class ClientTest extends TestCase
 
         $locations = $this->client->getPickupLocations($recipient, $shipmentDateDTO);
         $this->assertCount(0, $locations);
+    }
+
+    public function testCreateSmartReturnDelegation(): void
+    {
+        $responseLabel = new Label();
+        $responseLabel->setContent('PDF_RETURN');
+        $responseLabel->setOutputType('PDF');
+        $responseLabel->setLabeltype('Return Label');
+
+        $responseShipment = new ResponseShipment();
+        $responseShipment->setBarcode('3S-RET-123');
+        $responseShipment->setLabels([$responseLabel]);
+
+        $response = new GenerateLabelResponse();
+        $response->setResponseShipments([$responseShipment]);
+
+        $this->postNL->method('generateLabel')->willReturn($response);
+
+        $shipmentDTO = new ShipmentDTO(
+            shipmentType: new StandardShipment(),
+            packageType: PackageType::Parcel,
+            action: ShipmentDTO::CREATE_LABEL,
+            handoverDate: new \DateTimeImmutable('2026-10-01'),
+            deliveryDate: new \DateTimeImmutable('2026-10-02'),
+            barcode: '3S-RET-123'
+        );
+        $sender = new AddressDTO(countryIso: 'NL');
+        $recipient = new AddressDTO(countryIso: 'NL');
+        $contact = new ContactDTO(email: 'test@example.com');
+        $options = new ShipmentOptionsDTO(productCode: '2285');
+
+        $labels = $this->client->createSmartReturn(
+            $shipmentDTO,
+            $sender,
+            $recipient,
+            $contact,
+            $options,
+            []
+        );
+
+        $this->assertCount(1, $labels);
+        $this->assertSame('3S-RET-123', $labels->first()->getBarcode());
+    }
+
+    public function testCheckPostcodeDelegation(): void
+    {
+        $mockResult = new PostalCodeResult(
+            city: 'Amsterdam',
+            postalCode: '1000AA',
+            streetName: 'Hoofdstraat',
+            houseNumber: 10,
+            formattedAddress: ['Hoofdstraat 10', '1000AA Amsterdam']
+        );
+
+        $response = new PostalCodeResponse([$mockResult]);
+
+        $postNL = new class($response) extends PostNL {
+            public function __construct(private PostalCodeResponse $mockResponse) {}
+            public function getPostalCode(string $postalCode, string $houseNumber, ?string $houseNumberAddition = null): PostalCodeResponse
+            {
+                return $this->mockResponse;
+            }
+        };
+
+        $client = new Client($postNL, new NullLogger());
+
+        $dto = new PostalCodeDTO(postcode: '1000AA', houseNumber: '10');
+
+        $results = $client->checkPostcode($dto);
+
+        $this->assertCount(1, $results);
+        $this->assertSame('1000AA', $results->first()->getPostalCode());
     }
 }

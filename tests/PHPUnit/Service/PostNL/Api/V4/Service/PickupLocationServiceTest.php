@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Postnl\Sdk\Enums\Payload\Country;
 use Postnl\Sdk\Enums\Payload\PickUpLocationType as PostnlPickUpLocationType;
+use Postnl\Sdk\Exception\PostnlExceptionInterface;
 use Postnl\Sdk\Service\PickupLocations\PickupLocationsServiceInterface;
 use Postnl\Sdk\Service\PickupLocations\Response\PickUpLocationsCollection;
 use Postnl\Sdk\Service\PickupLocations\Response\PickUpLocationsResponseInterface;
@@ -50,10 +51,38 @@ class PickupLocationServiceTest extends TestCase
 
         $request = $service->buildRequest($recipient, $shipmentDateDTO);
 
-        $this->assertSame(10, $request->numberOfLocations);
+        $this->assertNull($request->numberOfLocations);
+        $this->assertEquals([
+            PostnlPickUpLocationType::Retail,
+            PostnlPickUpLocationType::ParcelLocker,
+        ], $request->locationTypes);
         $this->assertSame(Country::NL, $request->receiverAddress->countryIso);
         $this->assertSame('1000AA', $request->receiverAddress->postalCode);
         $this->assertSame('2026-10-02', $request->pickupDate);
+    }
+
+    public function testGetPickupLocationsHandlesException(): void
+    {
+        $exception = new class('API error') extends \Exception implements PostnlExceptionInterface {};
+
+        $pickupService = $this->createStub(PickupLocationsServiceInterface::class);
+        $pickupService->method('nearAddress')->willThrowException($exception);
+
+        $client = $this->createPostnlClient([
+            PickupLocationsServiceInterface::class => $pickupService,
+        ]);
+        $service = new PickupLocationService($client, new NullLogger());
+
+        $recipient = new AddressDTO(countryIso: 'NL', postalCode: '1000AA');
+        $shipmentDateDTO = new ShipmentDateDTO(
+            cutoffTime: '17:00:00',
+            handoverDays: [1, 2, 3],
+            deliveryDate: new \DateTimeImmutable('2026-10-02')
+        );
+
+        $collection = $service->getPickupLocations($recipient, $shipmentDateDTO);
+
+        $this->assertCount(0, $collection);
     }
 
     public function testGetPickupLocationsTransformResponse(): void
