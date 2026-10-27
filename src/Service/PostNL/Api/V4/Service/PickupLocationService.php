@@ -7,6 +7,7 @@ namespace PostNL\Shopware6\Service\PostNL\Api\V4\Service;
 use Postnl\Sdk\Client\Client;
 use Postnl\Sdk\Enums\Payload\Country;
 use Postnl\Sdk\Enums\Payload\PickUpLocationType as PostnlPickUpLocationType;
+use Postnl\Sdk\Exception\PostnlExceptionInterface;
 use Postnl\Sdk\RequestData\V4\Address;
 use Postnl\Sdk\Service\PickupLocations\Request\PickUpNearAddressRequestInterface;
 use Postnl\Sdk\Service\PickupLocations\Response\PickUpLocationsResponseInterface;
@@ -33,9 +34,14 @@ class PickupLocationService
     ): PickupLocationCollection
     {
         $request = $this->buildRequest($recipientAddressDTO, $shipmentDateDTO);
-        $response = $this->client->pickupLocations()->nearAddress($request);
 
-        return $this->transformResponse($response);
+        try {
+            $response = $this->client->pickupLocations()->nearAddress($request);
+            return $this->transformResponse($response);
+        }
+        catch (PostnlExceptionInterface $e) {
+            return new PickupLocationCollection();
+        }
     }
 
     public function buildRequest(
@@ -44,12 +50,14 @@ class PickupLocationService
     ): PickUpNearAddressRequestInterface
     {
         return new PickUpNearAddressRequest(
-            numberOfLocations: 10,
             receiverAddress: new Address(
                 countryIso: Country::fromValue($recipientAddressDTO->getCountryIso()),
                 postalCode: $recipientAddressDTO->getPostalCode(),
             ),
-//            locationType: PostnlPickUpLocationType::ParcelLocker,
+            locationTypes: [
+                PostnlPickUpLocationType::Retail,
+                PostnlPickUpLocationType::ParcelLocker
+            ],
             pickupDate: $shipmentDateDTO->getDeliveryDate()->format('Y-m-d'),
         );
     }

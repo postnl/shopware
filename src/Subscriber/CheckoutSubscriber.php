@@ -133,7 +133,7 @@ class CheckoutSubscriber implements EventSubscriberInterface
         $existingLocationCode = $this->cartService->getByKey('pickupPointLocationCode', $event->getSalesChannelContext());
         $availableLocationCodes = $locations->map(fn(PickupLocationDTO $location) => $location->getId());
 
-        if (is_null($existingLocationCode) || !in_array($existingLocationCode, $availableLocationCodes)) {
+        if ($locations->count() > 0 && (is_null($existingLocationCode) || !in_array($existingLocationCode, $availableLocationCodes))) {
             $locationCode = $locations->first()->getId();
             $event->getPage()->setCart(
                 $this->cartService->addData(
