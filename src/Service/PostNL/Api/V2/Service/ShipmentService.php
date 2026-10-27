@@ -107,7 +107,7 @@ class ShipmentService
         $this->hydrateReturnOptions($shipment, $shipmentOptionsDTO);
 
         $printerType = $this->getPrinterType($labelSettingsDTO);
-dump($shipment);
+
         $response = $this->client->generateLabel($shipment, $printerType, $shipmentDTO->isPreAnnounce());
 
         return $this->transformResponse($response);

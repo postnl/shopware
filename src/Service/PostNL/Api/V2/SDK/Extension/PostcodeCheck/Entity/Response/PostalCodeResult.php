@@ -36,7 +36,7 @@ class PostalCodeResult
         string $streetName,
         int    $houseNumber,
         array  $formattedAddress,
-        string $houseNumberAddition = null)
+        ?string $houseNumberAddition = null)
     {
 
         $this->setCity($city);
