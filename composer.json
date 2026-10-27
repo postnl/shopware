@@ -11,7 +11,7 @@
             "role": "Manufacturer"
         },
         {
-            "name": "Memo ICT",
+            "name": "Memo",
             "homepage": "https://memo-ict.nl",
             "role": "Developer"
         }
@@ -56,7 +56,7 @@
         "php": "^8.2",
         "ext-zip": "*",
         "firstred/postnl-api-php": "^2.0.14",
-        "postnl/api-client-sdk": "^3"
+        "postnl/api-client-sdk": "^4.1"
     },
     "require-dev": {
         "phpunit/phpunit": "^12.5",
