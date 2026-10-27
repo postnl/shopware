@@ -152,7 +152,8 @@ class ShipmentService
         return (new ShipmentDeliveryRequest())
             ->shipmentType(
                 shipmentType: match ($shipmentDTO->getPackageType()) {
-                    PackageType::Letter => PostnlShipmentType::LetterBox,
+                    PackageType::LetterBox => PostnlShipmentType::LetterBox,
+                    PackageType::Packet => PostnlShipmentType::Packet,
                     default => PostnlShipmentType::Parcel,
                 }
             )
@@ -202,7 +203,7 @@ class ShipmentService
         return (new ReturnShipmentRequest())
             ->shipmentType(
                 shipmentType: match ($shipmentDTO->getPackageType()) {
-                    PackageType::Letter => PostnlShipmentType::Letter,
+                    PackageType::LetterBox => PostnlShipmentType::Letter,
                     default => PostnlShipmentType::Parcel,
                 }
             )

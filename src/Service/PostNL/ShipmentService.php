@@ -95,7 +95,7 @@ class ShipmentService
             }
         }
 
-        return $this->mergeLabels($labels, 'pdf');
+        return $this->mergeLabels($labels, 'pdf', 'A6');
     }
 
     public function createLabelsForOrderNew(
@@ -135,8 +135,9 @@ class ShipmentService
                 default => new StandardShipment(),
             },
             packageType: match ($product->getDeliveryType()) {
-                DeliveryType::MAILBOX => PackageType::Letter,
-                default => PackageType::Package,
+                DeliveryType::MAILBOX => PackageType::LetterBox,
+                DeliveryType::PARCEL => PackageType::Packet,
+                default => PackageType::Parcel,
             },
             action: ShipmentDTO::CREATE_LABEL | ($confirm ? ShipmentDTO::PREANNOUNCE : 0),
             handoverDate: $shipmentDates->getHandoverDate(),
@@ -215,8 +216,8 @@ class ShipmentService
         $shipment = new ShipmentDTO(
             shipmentType: new StandardShipment(),
             packageType: match ($product->getDeliveryType()) {
-                DeliveryType::MAILBOX => PackageType::Letter,
-                default => PackageType::Package,
+                DeliveryType::MAILBOX => PackageType::LetterBox,
+                default => PackageType::Parcel,
             },
             action: ShipmentDTO::CREATE_LABEL | ($confirm ? ShipmentDTO::PREANNOUNCE : 0),
             reference: sprintf('Order %s', $order->getOrderNumber()),

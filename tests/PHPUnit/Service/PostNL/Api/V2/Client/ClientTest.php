@@ -96,7 +96,7 @@ class ClientTest extends TestCase
 
         $shipmentDTO = new ShipmentDTO(
             shipmentType: new StandardShipment(),
-            packageType: PackageType::Package,
+            packageType: PackageType::Parcel,
             action: ShipmentDTO::CREATE_LABEL,
             handoverDate: $handover,
             deliveryDate: $delivery,

@@ -25,7 +25,7 @@ class ShipmentDTOTest extends TestCase
 
         $shipmentConfirm = new ShipmentDTO(
             shipmentType: new StandardShipment(),
-            packageType: PackageType::Package,
+            packageType: PackageType::Parcel,
             action: ShipmentDTO::CREATE_LABEL | ShipmentDTO::PREANNOUNCE,
             handoverDate: $handover,
             deliveryDate: $delivery
@@ -36,7 +36,7 @@ class ShipmentDTOTest extends TestCase
 
         $shipmentLabel = new ShipmentDTO(
             shipmentType: new StandardShipment(),
-            packageType: PackageType::Package,
+            packageType: PackageType::Parcel,
             action: ShipmentDTO::CREATE_LABEL,
             handoverDate: $handover,
             deliveryDate: $delivery
@@ -46,7 +46,7 @@ class ShipmentDTOTest extends TestCase
 
         $shipmentPreAnnounce = new ShipmentDTO(
             shipmentType: new StandardShipment(),
-            packageType: PackageType::Package,
+            packageType: PackageType::Parcel,
             action: ShipmentDTO::PREANNOUNCE,
             handoverDate: $handover,
             deliveryDate: $delivery
@@ -63,7 +63,7 @@ class ShipmentDTOTest extends TestCase
 
         $shipment = new ShipmentDTO(
             shipmentType: $shipmentType,
-            packageType: PackageType::Package,
+            packageType: PackageType::Parcel,
             action: ShipmentDTO::CREATE_LABEL | ShipmentDTO::PREANNOUNCE,
             handoverDate: $handover,
             deliveryDate: $delivery,
@@ -76,7 +76,7 @@ class ShipmentDTOTest extends TestCase
         $this->assertSame($delivery, $shipment->getDeliveryDate());
         $this->assertSame('REF-001', $shipment->getReference());
         $this->assertSame($shipmentType, $shipment->getShipmentType());
-        $this->assertSame(PackageType::Package, $shipment->getPackageType());
+        $this->assertSame(PackageType::Parcel, $shipment->getPackageType());
 
         $newHandover = new \DateTimeImmutable('2026-10-03 10:00:00');
         $newDelivery = new \DateTimeImmutable('2026-10-04 14:00:00');
@@ -87,7 +87,7 @@ class ShipmentDTOTest extends TestCase
         $shipment->setDeliveryDate($newDelivery);
         $shipment->setReference('REF-002');
         $shipment->setShipmentType($newShipmentType);
-        $shipment->setPackageType(PackageType::Letter);
+        $shipment->setPackageType(PackageType::LetterBox);
         $shipment->setAction(ShipmentDTO::CREATE_LABEL);
 
         $this->assertSame('3S987654', $shipment->getBarcode());
@@ -95,7 +95,7 @@ class ShipmentDTOTest extends TestCase
         $this->assertSame($newDelivery, $shipment->getDeliveryDate());
         $this->assertSame('REF-002', $shipment->getReference());
         $this->assertSame($newShipmentType, $shipment->getShipmentType());
-        $this->assertSame(PackageType::Letter, $shipment->getPackageType());
+        $this->assertSame(PackageType::LetterBox, $shipment->getPackageType());
         $this->assertSame(ShipmentDTO::CREATE_LABEL, $shipment->getActions());
     }
 }

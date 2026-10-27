@@ -104,7 +104,7 @@ class ShipmentServiceTest extends TestCase
     {
         $shipmentDTO = new ShipmentDTO(
             shipmentType: new StandardShipment(),
-            packageType: PackageType::Package,
+            packageType: PackageType::Parcel,
             action: ShipmentDTO::PREANNOUNCE,
             handoverDate: new \DateTimeImmutable(),
             deliveryDate: new \DateTimeImmutable()
@@ -133,7 +133,7 @@ class ShipmentServiceTest extends TestCase
 
         $shipmentDTO = new ShipmentDTO(
             shipmentType: new StandardShipment(),
-            packageType: PackageType::Package,
+            packageType: PackageType::Parcel,
             action: ShipmentDTO::CREATE_LABEL,
             handoverDate: new \DateTimeImmutable('2026-10-01'),
             deliveryDate: new \DateTimeImmutable('2026-10-02'),
@@ -202,7 +202,7 @@ class ShipmentServiceTest extends TestCase
 
         $shipmentDTO = new ShipmentDTO(
             shipmentType: new PickupPoint('LOC-999'),
-            packageType: PackageType::Package,
+            packageType: PackageType::Parcel,
             action: ShipmentDTO::CREATE_LABEL,
             handoverDate: new \DateTimeImmutable('2026-10-01'),
             deliveryDate: new \DateTimeImmutable('2026-10-02'),
@@ -231,7 +231,7 @@ class ShipmentServiceTest extends TestCase
 
         $shipmentDTO = new ShipmentDTO(
             shipmentType: new StandardShipment(),
-            packageType: PackageType::Package,
+            packageType: PackageType::Parcel,
             action: ShipmentDTO::CREATE_LABEL,
             handoverDate: new \DateTimeImmutable('2026-10-01'),
             deliveryDate: new \DateTimeImmutable('2026-10-02'),
@@ -276,7 +276,7 @@ class ShipmentServiceTest extends TestCase
 
         $shipmentDTO = new ShipmentDTO(
             shipmentType: new StandardShipment(),
-            packageType: PackageType::Package,
+            packageType: PackageType::Parcel,
             action: ShipmentDTO::CREATE_LABEL,
             handoverDate: new \DateTimeImmutable('2026-10-01'),
             deliveryDate: new \DateTimeImmutable('2026-10-02'),
@@ -313,7 +313,7 @@ class ShipmentServiceTest extends TestCase
     {
         $shipmentDTO = new ShipmentDTO(
             shipmentType: new StandardShipment(),
-            packageType: PackageType::Package,
+            packageType: PackageType::Parcel,
             action: ShipmentDTO::CREATE_LABEL,
             handoverDate: new \DateTimeImmutable(),
             deliveryDate: new \DateTimeImmutable()
