@@ -6,6 +6,8 @@ use Firstred\PostNL\Exception\PostNLException;
 use Firstred\PostNL\PostNL;
 use PostNL\Shopware6\Service\Attribute\Factory\AttributeFactory;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentOptionsDTO;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\LabelDTO;
+use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelType;
 use PostNL\Shopware6\Service\PostNL\Factory\ClientFactory;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ContactDTO;
 use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\InternationalShipmentDTO;
@@ -85,9 +87,15 @@ class ShipmentService
                     $context
                 );
 
+                $customFields = [
+                    'barCode' => $response->firstWhere(fn(LabelDTO $label) => $label->getLabelType() === LabelType::Label)?->getBarcode()
+                ];
+
                 if ($confirm) {
-                    $this->orderService->updateOrderCustomFields($salesChannelOrder->getId(), ['confirm' => $confirm], $context);
+                    $customFields['confirm'] = true;
                 }
+
+                $this->orderService->updateOrderCustomFields($salesChannelOrder->getId(), $customFields, $context);
 
                 foreach ($response as $label) {
                     $labels[] = new Label($label->getContent(), $label->getBarcode() ?? '', 'pdf');
