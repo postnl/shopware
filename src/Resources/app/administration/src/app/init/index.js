@@ -8,4 +8,10 @@ import './component.init'
 import './module.init'
 
 const resolve = Shopware.Plugin.addBootPromise()
-Shopware.Store.get('postnlCountryCache').load().then(() => resolve())
+
+Promise
+    .all([
+        Shopware.Store.get('postnlCountryCache').load(),
+        Shopware.Store.get('postnlLocaleLanguage').getLastKnownLanguageId(),
+    ])
+    .then(() => resolve())

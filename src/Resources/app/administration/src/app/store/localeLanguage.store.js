@@ -5,7 +5,6 @@ export default {
 
     state: () => ({
         locales: {},
-        loadPromise: null,
     }),
 
     actions: {
@@ -17,22 +16,27 @@ export default {
             this.locales[locale] = languageId;
         },
 
-        loadLastKnownLanguage() {
+        getLastKnownLanguageId() {
             const locale = Application.getContainer('factory').locale.getLastKnownLocale();
 
+            if(!this.locales[locale]) {
+                this.loadLanguageForLocale(locale)
+                    .then(languageId => this.addLanguage(locale, languageId));
+            }
+
+            return this.locales[locale];
+        },
+
+        loadLanguageForLocale(locale) {
             const criteria = new Criteria();
             criteria.addFilter(Criteria.equals('locale.code', locale));
 
-            return this.loadPromise = Application
+            return Application
                 .getContainer('service')
                 .repositoryFactory
                 .create('language')
                 .searchIds(criteria, Context.api)
-                .then(result => {
-                    const languageId = result.data[0];
-                    this.addLanguage(locale, languageId);
-                    return languageId;
-                })
+                .then(result => result.data[0]);
         }
     },
 };

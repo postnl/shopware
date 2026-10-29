@@ -55,7 +55,7 @@ export default class PostNlApiService extends ApiService {
     }
 
     async buildHeaders() {
-        const languageId = await this.buildLocaleCache();
+        const languageId = await Store.get('postnlLocaleLanguage').getLastKnownLanguageId();
 
         const headers = {
             'sw-language-id': languageId
@@ -63,20 +63,4 @@ export default class PostNlApiService extends ApiService {
 
         return this.getBasicHeaders(headers);
     }
-
-    async buildLocaleCache() {
-        const languageStore = Store.get('postnlLocaleLanguage');
-        const locale = Application.getContainer('factory').locale.getLastKnownLocale();
-
-        if (languageStore.locales.hasOwnProperty(locale)) {
-            return languageStore.locales[locale];
-        }
-
-        if(languageStore.loadPromise) {
-            return await languageStore.loadPromise;
-        }
-
-        return await languageStore.loadLastKnownLanguage();
-    }
-
 }
