@@ -100,8 +100,8 @@ class TimeframeService
                         isAvailable: true,
                         unavailableReason: null,
                         sustainability: new SustainabilityDTO(
-                            code: $responseTimeframe->sustainability->code,
-                            description: $responseTimeframe->sustainability->description,
+                            code: $responseTimeframe->sustainability?->code ?: '00',
+                            description: $responseTimeframe->sustainability?->description ?: 'Not available',
                         ),
                     ),
                     default => new TimeslotDTO(
@@ -116,16 +116,10 @@ class TimeframeService
                         },
                         isAvailable: false,
                         unavailableReason: $responseTimeframe->reason,
-                        sustainability: match (!is_null($responseTimeframe->sustainability)) {
-                            true => new SustainabilityDTO(
-                                code: $responseTimeframe->sustainability->code,
-                                description: $responseTimeframe->sustainability->description,
-                            ),
-                            default => new SustainabilityDTO(
-                                code: '00',
-                                description: 'Not available'
-                            ),
-                        },
+                        sustainability: new SustainabilityDTO(
+                            code: $responseTimeframe->sustainability?->code ?: '00',
+                            description: $responseTimeframe->sustainability?->description ?: 'Not available',
+                        ),
                     ),
                 }
             );

@@ -22,11 +22,14 @@ class ClientFactory
         protected LoggerInterface $logger,
     ) {}
 
-    public function createClientForSalesChannel(string $salesChannelId, Context $context, ?ApiVersion $apiVersion = null): ClientInterface
+    public function createClient(
+        #[\SensitiveParameter] string $apiKey,
+        CustomerCredentialsDTO $credentials,
+        bool $sandbox = false,
+        bool $debug = false,
+        ?ApiVersion $apiVersion = null,
+    ): ClientInterface
     {
-        $config = $this->configService->getConfiguration($salesChannelId, $context);
-
-        // TODO: Make version selection available through config?
         $apiVersion ??= ApiVersion::V4;
 
         $clientFactory = match ($apiVersion) {
@@ -34,6 +37,27 @@ class ClientFactory
             ApiVersion::V4 => new V4ClientFactory(),
             default => throw new \RuntimeException('Invalid API version'),
         };
+
+        return $clientFactory->create(
+            apiKey: $apiKey,
+            credentials: $credentials,
+            sandbox: $sandbox,
+            debug: $debug,
+            httpHeaders: [
+                'SourceSystem' => '25',
+                'X-PostNL-Client-Info' => php_uname(),
+                'X-PostNL-Client-Versions' => $this->versionProvider->getAllAsString()
+            ],
+            logger: $this->logger,
+        );
+    }
+
+    public function createClientForSalesChannel(string $salesChannelId, Context $context, ?ApiVersion $apiVersion = null): ClientInterface
+    {
+        $config = $this->configService->getConfiguration($salesChannelId, $context);
+
+        // TODO: Make API version selection available through config?
+        $apiVersion ??= ApiVersion::V4;
 
         $customerData = $config->getCustomerData();
         $customerCredentials = match ($apiVersion) {
@@ -49,19 +73,14 @@ class ClientFactory
             ),
         };
 
-        return $clientFactory->create(
+        return $this->createClient(
             apiKey: $config->isSandboxMode()
                 ? $config->getSandboxApiKey()
                 : $config->getProductionApiKey(),
             credentials: $customerCredentials,
             sandbox: $config->isSandboxMode(),
             debug: $config->isDebugMode(),
-            httpHeaders: [
-                'SourceSystem' => '25',
-                'X-PostNL-Client-Info' => php_uname(),
-                'X-PostNL-Client-Versions' => $this->versionProvider->getAllAsString()
-            ],
-            logger: $this->logger,
+            apiVersion: $apiVersion
         );
     }
 }

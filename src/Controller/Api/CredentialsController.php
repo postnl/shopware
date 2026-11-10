@@ -1,8 +1,10 @@
-<?php declare(strict_types=1);
+<?php
+declare(strict_types=1);
 
 namespace PostNL\Shopware6\Controller\Api;
 
 use PostNL\Shopware6\Facade\CredentialsFacade;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\CustomerCredentialsDTO;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -12,31 +14,33 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route(defaults: ['_routeScope' => ['api']])]
 class CredentialsController extends AbstractController
 {
-    protected CredentialsFacade $credentialsFacade;
-    protected LoggerInterface $logger;
-
     public function __construct(
-        CredentialsFacade $credentialsFacade,
-        LoggerInterface   $logger
-    )
-    {
-        $this->credentialsFacade = $credentialsFacade;
-        $this->logger = $logger;
-    }
+        protected CredentialsFacade $credentialsFacade,
+        protected LoggerInterface   $logger
+    ) {}
 
     #[Route(path: '/api/_action/postnl/credentials/test', name: 'api.action.postnl.credentials.test', defaults: ['auth_enabled' => true], methods: ['POST'])]
     public function test(Request $request): JsonResponse
     {
-        $apiKey = $request->get('apiKey');
-        $sandbox = $request->get('sandbox');
+        $productionKey = $request->get('productionKey');
+        $sandboxApiKey = $request->get('sandboxKey');
+        $customerNumber = $request->get('customerNumber');
+        $customerCode = $request->get('customerCode');
 
-        $valid = $this->credentialsFacade->test($apiKey, $sandbox);
+        $customerCredentials = new CustomerCredentialsDTO(
+            customerNumber: $customerNumber,
+            customerCode: $customerCode,
+        );
 
-        $this->logger->info("API key validated", [
-            'sandbox' => $sandbox,
-            'valid' => $valid,
-        ]);
+        $results = $this->credentialsFacade->test($productionKey, $sandboxApiKey, $customerCredentials);
 
-        return $this->json(['valid' => $valid]);
+        $this->logger->info(
+            "API key validated",
+            [
+                'results' => $results,
+            ]
+        );
+
+        return $this->json($results);
     }
 }

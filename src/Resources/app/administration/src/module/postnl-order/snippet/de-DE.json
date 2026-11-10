@@ -20,7 +20,7 @@
       },
       "mandatoryFields": "Mit einem Sternchen versehene Felder sind Pflichtfelder.",
       "api": {
-        "testButton": "API-Schlüssel testen",
+        "testButton": "API-Zugang testen",
         "productionApiKey": "Produktions-API-Schlüssel",
         "sandboxApiKey": "Sandbox-API-Schlüssel",
         "isValid": "ist gültig",

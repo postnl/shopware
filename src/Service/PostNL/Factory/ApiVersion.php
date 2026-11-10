@@ -8,4 +8,11 @@ enum ApiVersion: string
 {
     case V2 = 'v2';
     case V4 = 'v4';
+
+    public static function getSupportedVersions(): array {
+        return [
+            self::V4,
+            self::V2, // Will be deprecated soon(tm)
+        ];
+    }
 }

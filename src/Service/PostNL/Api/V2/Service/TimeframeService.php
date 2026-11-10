@@ -96,8 +96,8 @@ class TimeframeService
                         isAvailable: false,
                         unavailableReason: $reasonNoTimeframe->getDescription(),
                         sustainability: new SustainabilityDTO(
-                            code: $reasonNoTimeframe->getSustainability()->getCode(),
-                            description: $reasonNoTimeframe->getSustainability()->getDescription(),
+                            code: $reasonNoTimeframe->getSustainability()?->getCode() ?: '00',
+                            description: $reasonNoTimeframe->getSustainability()?->getDescription() ?: 'Not available',
                         ),
                     )
                 );
@@ -131,8 +131,8 @@ class TimeframeService
                             isAvailable: true,
                             unavailableReason: null,
                             sustainability: new SustainabilityDTO(
-                                code: $availableTimeSlot->getSustainability()->getCode(),
-                                description: $availableTimeSlot->getSustainability()->getDescription(),
+                                code: $availableTimeSlot->getSustainability()?->getCode() ?: '00',
+                                description: $availableTimeSlot->getSustainability()?->getDescription() ?: 'Not available',
                             ),
                         )
                     );

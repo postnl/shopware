@@ -8,7 +8,7 @@
         <defaults public="true"/>
 
         <service id="PostNL\Shopware6\Facade\CredentialsFacade">
-            <argument type="service" id="PostNL\Shopware6\Service\PostNL\Factory\ApiFactory"/>
+            <argument type="service" id="PostNL\Shopware6\Service\PostNL\Factory\ClientFactory"/>
             <argument type="service" id="postnl.logger"/>
         </service>
 

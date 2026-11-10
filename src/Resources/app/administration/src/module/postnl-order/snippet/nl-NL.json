@@ -20,7 +20,7 @@
         "btnSupport": "Support"
       },
       "api": {
-        "testButton": "Test API sleutels",
+        "testButton": "Test API toegang",
         "productionApiKey": "Productie API sleutel",
         "sandboxApiKey": "Sandbox API sleutel",
         "isValid": "is geldig",

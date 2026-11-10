@@ -78,8 +78,8 @@ class PickupLocationService
                 latitude: floatval($pickupLocation->getLatitude()),
                 longitude: floatval($pickupLocation->getLongitude()),
                 sustainability: new SustainabilityDTO(
-                    code: $pickupLocation->getSustainability()->getCode(),
-                    description: $pickupLocation->getSustainability()->getDescription(),
+                    code: $pickupLocation->getSustainability()?->getCode() ?: '00',
+                    description: $pickupLocation->getSustainability()?->getDescription() ?: 'Not available',
                 )
             );
 

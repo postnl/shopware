@@ -1,60 +1,121 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace PostNL\Shopware6\Facade;
 
-use Firstred\PostNL\Entity\Location;
-use Firstred\PostNL\Entity\Request\GetNearestLocations;
-use Firstred\PostNL\Entity\Response\GetNearestLocationsResponse;
-use Firstred\PostNL\Exception\InvalidConfigurationException;
-use Firstred\PostNL\Exception\ResponseException;
-use PostNL\Shopware6\Service\PostNL\Factory\ApiFactory;
+use PostNL\Shopware6\Service\Memo\StringHelper;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\CustomerCredentialsDTO;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\AddressDTO;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Request\ShipmentDateDTO;
+use PostNL\Shopware6\Service\PostNL\Api\Common\DTO\Response\PickupLocationCollection;
+use PostNL\Shopware6\Service\PostNL\Factory\ApiVersion;
+use PostNL\Shopware6\Service\PostNL\Factory\ClientFactory;
 use Psr\Log\LoggerInterface;
 
 class CredentialsFacade
 {
-    /**
-     * @var ApiFactory
-     */
-    protected $apiFactory;
-
-    /**
-     * @var LoggerInterface
-     */
-    protected $logger;
 
     public function __construct(
-        ApiFactory      $apiFactory,
-        LoggerInterface $logger
-    )
+        protected ClientFactory   $clientFactory,
+        protected LoggerInterface $logger
+    ) {}
+
+    /**
+     * @param string|null            $productionApiKey
+     * @param string|null            $sandboxApiKey
+     * @param CustomerCredentialsDTO $customerCredentials
+     * @return array<string, array<string, bool>>
+     */
+    public function test(
+        #[\SensitiveParameter] ?string $productionApiKey,
+        #[\SensitiveParameter] ?string $sandboxApiKey,
+        CustomerCredentialsDTO        $customerCredentials,
+    ): array
     {
-        $this->apiFactory = $apiFactory;
-        $this->logger = $logger;
+        $result = [
+            'production' => [],
+            'sandbox' => [],
+        ];
+
+        if($productionApiKey) {
+            $result['production'] = $this->testApiKey($productionApiKey, $customerCredentials, false);
+        }
+
+        if($sandboxApiKey) {
+            $result['sandbox'] = $this->testApiKey($sandboxApiKey, $customerCredentials, true);
+        }
+
+        return $result;
     }
 
-    public function test(string $apiKey, bool $sandbox): bool
+    /**
+     * @return array<string, bool>
+     */
+    public function testApiKey(
+        #[\SensitiveParameter] string $apiKey,
+        CustomerCredentialsDTO        $customerCredentials,
+        bool                          $sandbox
+    ): array
+    {
+        $result = [];
+        foreach (ApiVersion::getSupportedVersions() as $apiVersion) {
+            $result[$apiVersion->value] = $this->testApiVersion($apiVersion, $apiKey, $customerCredentials, $sandbox);
+        }
+
+        return $result;
+    }
+
+    public function testApiVersion(
+        ApiVersion                    $apiVersion,
+        #[\SensitiveParameter] string $apiKey,
+        CustomerCredentialsDTO        $customerCredentials,
+        bool                          $sandbox
+    ): bool
     {
         try {
-            $this->logger->debug("Testing API key", [
-                'apiKey' => $this->apiFactory->obfuscateApiKey($apiKey),
-                'sandbox' => $sandbox,
-            ]);
+            $this->logger->debug(
+                "Testing API key",
+                [
+                    'apiKey'  => StringHelper::obfuscate($apiKey),
+                    'sandbox' => $sandbox,
+                ]
+            );
 
-            $apiClient = $this->apiFactory->createClient($apiKey, $sandbox);
+            $apiClient = $this->clientFactory->createClient(
+                apiKey: $apiKey,
+                credentials: $customerCredentials,
+                sandbox: $sandbox,
+                apiVersion: $apiVersion,
+            );
 
-            $location = new Location();
-            $location->setPostalcode('3532VA');
+            $addressDTO = new AddressDTO(
+                countryIso: 'NL',
+                postalCode: '3532VA',
+            );
+            $shipmentDateDTO = new ShipmentDateDTO(
+                cutoffTime: '12:00', // Irrelevant for the test but required by the DTO.
+                handoverDays: [1, 2, 3, 4, 5, 6, 7], // Irrelevant for the test but required by the DTO.
+                deliveryDate: new \DateTimeImmutable('+1 day'),
+            );
 
-            $response = $apiClient->getNearestLocations(new GetNearestLocations('NL', $location));
+            $response = $apiClient->getPickupLocations(
+                recipientAddressDTO: $addressDTO,
+                shipmentDateDTO: $shipmentDateDTO,
+            );
 
-            return $response instanceof GetNearestLocationsResponse;
-        } catch (ResponseException|InvalidConfigurationException $e) {
-            return false;
-        } catch (\Throwable $e) {
-            $this->logger->error($e->getMessage(), [
-                'exception' => (string)$e,
-            ]);
+            return $response instanceof PickupLocationCollection && $response->count() > 0;
+        }
+        catch (\Throwable $e) {
+            $this->logger->error(
+                $e->getMessage(),
+                [
+                    'exception' => (string)$e,
+                ]
+            );
 
             return false;
         }
     }
 }
+

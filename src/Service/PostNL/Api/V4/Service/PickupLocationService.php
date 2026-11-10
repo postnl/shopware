@@ -93,8 +93,8 @@ class PickupLocationService
                 latitude: $pickupLocation->coordinates->latitude,
                 longitude: $pickupLocation->coordinates->longitude,
                 sustainability: new SustainabilityDTO(
-                    code: $pickupLocation->sustainability->code,
-                    description: $pickupLocation->sustainability->description,
+                    code: $pickupLocation->sustainability?->code ?: '00',
+                    description: $pickupLocation->sustainability?->description ?: 'Not available',
                 )
             );
 

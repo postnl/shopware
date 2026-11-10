@@ -20,7 +20,7 @@
         "btnSupport": "Support"
       },
       "api": {
-        "testButton": "Test API keys",
+        "testButton": "Test API access",
         "productionApiKey": "Production API key",
         "sandboxApiKey": "Sandbox API key",
         "isValid": "is valid.",

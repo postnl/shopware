@@ -7,10 +7,12 @@ export default class ApiCredentialsService extends PostNlApiService
         this.name = 'PostNlApiCredentialsService'
     }
 
-    checkCredentials(apiKey, sandbox = false) {
+    checkCredentials(productionKey, sandboxKey, customerData) {
         return this.post('test', {
-            apiKey: apiKey,
-            sandbox: sandbox
+            productionKey,
+            sandboxKey,
+            customerNumber: customerData?.customerNumber,
+            customerCode: customerData?.customerCode,
         })
     }
 }
