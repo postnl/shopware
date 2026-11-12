@@ -112,7 +112,10 @@ class CheckoutSubscriber implements EventSubscriberInterface
             );
         }
 
-        $event->getSalesChannelContext()->getShippingMethod()->addExtension('postnl_shipment', new ArrayStruct($timeframes->getItems()));
+        $event->getSalesChannelContext()->getShippingMethod()->addExtension(
+            'postnl_shipment',
+            new ArrayStruct($timeframes->slice(0, $config->getDeliveryDaysNumberOfChoices())->getItems())
+        );
     }
 
     protected function handlePickup(CheckoutConfirmPageLoadedEvent $event): void

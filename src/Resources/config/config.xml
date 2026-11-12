@@ -253,6 +253,18 @@
             <defaultValue>false</defaultValue>
         </input-field>
 
+        <input-field type="int">
+            <name>deliveryDaysNumberOfChoices</name>
+            <label>Number of delivery days</label>
+            <label lang="de-DE">Anzahl der Liefertage</label>
+            <label lang="nl-NL">Aantal Bezorgdagen</label>
+
+            <defaultValue>5</defaultValue>
+            <min>1</min>
+            <max>14</max>
+            <step>1</step>
+        </input-field>
+
         <input-field type="time">
             <name>cutOffTime</name>
             <label>Cut-off time</label>
@@ -385,6 +397,9 @@
             <label>Number of pickup points</label>
             <label lang="de-DE">Anzahl der Abholstellen</label>
             <label lang="nl-NL">Aantal afhaallocaties</label>
+            <helpText>The V4 API can only show a maximum of 10 pickup points.</helpText>
+            <helpText lang="de-DE">Die V4-API kann maximal 10 Abholstellen anzeigen.</helpText>
+            <helpText lang="nl-NL">De V4-API kan maximaal 10 afhaallocaties tonen.</helpText>
 
             <defaultValue>5</defaultValue>
             <min>5</min>

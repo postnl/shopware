@@ -139,6 +139,7 @@ class ConfigStruct extends AttributeStruct
      */
     protected $fallbackHSCode;
 
+    protected int $deliveryDaysNumberOfChoices = 5;
     protected int $pickupPointsNumberOfChoices = 5;
 
     //====================================================================================================
@@ -403,6 +404,11 @@ class ConfigStruct extends AttributeStruct
     public function getFallbackHSCode(): ?string
     {
         return $this->fallbackHSCode;
+    }
+
+    public function getDeliveryDaysNumberOfChoices(): int
+    {
+        return $this->deliveryDaysNumberOfChoices;
     }
 
     public function getPickupPointsNumberOfChoices(): int
