@@ -70,6 +70,9 @@ class ProductEntity extends Entity
     /** @var bool|null */
     protected $trackAndTrace;
 
+    /** @var bool|null */
+    protected $mailbox48;
+
     /** @var ProductTranslationCollection */
     protected $translations;
 
@@ -375,6 +378,16 @@ class ProductEntity extends Entity
     public function setTrackAndTrace(?bool $trackAndTrace): void
     {
         $this->trackAndTrace = $trackAndTrace;
+    }
+
+    public function getMailbox48(): ?bool
+    {
+        return $this->mailbox48;
+    }
+
+    public function setMailbox48(?bool $mailbox48): void
+    {
+        $this->mailbox48 = $mailbox48;
     }
 
     /**

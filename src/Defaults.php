@@ -304,35 +304,14 @@ class Defaults
     //endregion
     //endregion
 
-    //region Placeholder identifiers
-//    const PLACEHOLDER = "59faf97383fb41c9ba18fde481999335";
-//    const PLACEHOLDER = "6df10bb508e340a4b96975180e1b8f50";
-//    const PLACEHOLDER = "1658038211964ac381e8d56fd6726a9c";
-//    const PLACEHOLDER = "a1681c8201ef4a97b56bd610093b7d9e";
-//    const PLACEHOLDER = "b0a1e3ccfa5942b3831cdc52ca2ab798";
-//    const PLACEHOLDER = "8e34000dbe6940dda727d8814b848c01";
-//    const PLACEHOLDER = "abd527fd3c41474294290a6af9681484";
-//    const PLACEHOLDER = "04a0bde8e9694d7c891ef51a2fda562f";
-//    const PLACEHOLDER = "a8c8d14ce43d408c81f48a32ad1d6342";
-//    const PLACEHOLDER = "625dc4cdf7f44742a86e428a75aceb11";
-//    const PLACEHOLDER = "d9fb416a86754c559edbdee5e0c40fe1";
-//    const PLACEHOLDER = "12cef6d9e7c246c9a93851c91b9fe5e6";
-//    const PLACEHOLDER = "d7958f6b6f564ed8ab2c47aa66b2df53";
-//    const PLACEHOLDER = "e75ffb02bdc24976a325b96bfeb886d4";
-//    const PLACEHOLDER = "b057103ade454503adcab1fc72fda0a5";
-//    const PLACEHOLDER = "54d232c29ede41508130f2e7ae159f41";
-//    const PLACEHOLDER = "a2bbb26acf0e404cb660c86e1d308717";
-//    const PLACEHOLDER = "add8da95fea2484ea686461fe9f9c5e4";
-//    const PLACEHOLDER = "0c16fb2b535b4f4f9293a10418e2c1a4";
-//    const PLACEHOLDER = "b8d2202a26a44b0dbe916e95daf0d45f";
-//    const PLACEHOLDER = "bfb2b3af07304a248ef2586988acedea";
-//    const PLACEHOLDER = "44e66dae80764307937a1e8926ddf29a";
-//    const PLACEHOLDER = "1213cf4ae91b469198656753aec830da";
-//    const PLACEHOLDER = "08232e436d4541e1b25db681157ced70";
-//    const PLACEHOLDER = "d5b05d2799594aa9aa872aa2430a27dc";
-//    const PLACEHOLDER = "fe38c17b41cc420c9af34dec308080c4";
-//    const PLACEHOLDER = "4b6f788e034c4900b44fdefe98031b27";
-//    const PLACEHOLDER = "d3c7414a99d2447e859588894d9d75be";
+
+    //region 6.0.0 Identifiers
+    /**
+     * V6.0.0
+     */
+
+    // NL->NL, Brievenbuspakje, 48 uurs
+    const PRODUCT_MAILBOX_NL_NL_2948 = "59faf97383fb41c9ba18fde481999335";
     //endregion
 
     public static function getConstants(): array

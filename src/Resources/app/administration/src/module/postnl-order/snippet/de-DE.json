@@ -181,7 +181,8 @@
         "signature": "Unterschrift bei Lieferung",
         "ageCheck": "Altersprüfung",
         "notification": "Benachrichtigung",
-        "trackAndTrace": "Track & Trace"
+        "trackAndTrace": "Track & Trace",
+        "mailbox48": "Lieferung innerhalb von 48 Stunden"
       }
     },
     "rules": {

@@ -181,7 +181,8 @@
         "signature": "Handtekening voor ontvangst",
         "ageCheck": "Leeftijdscontrole",
         "notification": "Notificatie",
-        "trackAndTrace": "Track & Trace"
+        "trackAndTrace": "Track & Trace",
+        "mailbox48": "Bezorging binnen 48 uur"
       }
     },
     "rules": {

@@ -18,6 +18,7 @@ use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelOrientation;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelOutputType;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\LabelResolution;
 use PostNL\Shopware6\Service\PostNL\Api\Common\Enum\MailboxDuration;
+use PostNL\Shopware6\Service\PostNL\Delivery\Zone\Zone;
 use PostNL\Shopware6\Struct\Config\ConfigStruct;
 use PostNL\Shopware6\Struct\Config\ReturnAddressStruct;
 use PostNL\Shopware6\Struct\Config\SenderAddressStruct;
@@ -87,7 +88,11 @@ class DTOBuilder
             productCode: $product->getProductCodeDelivery(),
             statedAddressOnly: $product->getHomeAlone() ?: null,
             returnWhenNotHome: $product->getReturnIfNotHome() ?: null,
-            mailboxDuration: $product->getDeliveryType() === 'mailbox' ? MailboxDuration::In24Hours : null,
+            mailboxDuration: $product->getDeliveryType() === 'mailbox' && $product->getDestinationZone() === Zone::NL ? match($product->getMailbox48()) {
+                true => MailboxDuration::In48Hours,
+                false => MailboxDuration::In24Hours,
+                default => null,
+            } : null,
             ageCheck: $product->getAgeCheck() ? AgeCheck::Age18Plus : null,
             confirmation: $product->getSignature() ? ConfirmationType::Signature : null,
         );
