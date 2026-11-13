@@ -181,7 +181,8 @@
         "signature": "Signature on delivery",
         "ageCheck": "Age check",
         "notification": "Notification",
-        "trackAndTrace": "Track & Trace"
+        "trackAndTrace": "Track & Trace",
+        "mailbox48": "Delivery in 48 hours"
       }
     },
     "rules": {

@@ -171,6 +171,7 @@ abstract class ProductMigration extends MigrationStep
                 ProductDefinition::STOR_AGE_CHECK          => 'Age check',
                 ProductDefinition::STOR_NOTIFICATION       => 'Notification',
                 ProductDefinition::STOR_TRACK_AND_TRACE    => 'Track and Trace',
+                ProductDefinition::STOR_MAILBOX_48         => 'Delivery in 48 hours',
             ],
             'de-DE' => [
                 'destination_zone'                         => [
@@ -191,6 +192,7 @@ abstract class ProductMigration extends MigrationStep
                 ProductDefinition::STOR_AGE_CHECK          => 'Altersprüfung',
                 ProductDefinition::STOR_NOTIFICATION       => 'Benachrichtigung',
                 ProductDefinition::STOR_TRACK_AND_TRACE    => 'Track and Trace',
+                ProductDefinition::STOR_MAILBOX_48         => 'Lieferung innerhalb von 48 Stunden',
             ],
             'nl-NL' => [
                 'destination_zone'                         => [
@@ -211,6 +213,7 @@ abstract class ProductMigration extends MigrationStep
                 ProductDefinition::STOR_AGE_CHECK          => 'Leeftijdscontrole',
                 ProductDefinition::STOR_NOTIFICATION       => 'Notificatie',
                 ProductDefinition::STOR_TRACK_AND_TRACE    => 'Track and Trace',
+                ProductDefinition::STOR_MAILBOX_48         => 'Bezorging binnen 48 uur',
             ],
         ];
 

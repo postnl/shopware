@@ -13,6 +13,7 @@ use Shopware\Core\Framework\DataAbstractionLayer\Field\BoolField;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\FkField;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\PrimaryKey;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\Required;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\Since;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\IdField;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\ManyToManyAssociationField;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\ManyToOneAssociationField;
@@ -34,7 +35,7 @@ class ProductDefinition extends EntityDefinition
     const STOR_AGE_CHECK              = 'age_check';
     const STOR_NOTIFICATION           = 'notification';
     const STOR_TRACK_AND_TRACE        = 'track_and_trace';
-    const STOR_MAILBOX_LARGER_PACKAGE = 'mailbox_larger_package';
+    const STOR_MAILBOX_48             = 'mailbox_48';
 
     const PROP_HOME_ALONE             = 'homeAlone';
     const PROP_RETURN_IF_NOT_HOME     = 'returnIfNotHome';
@@ -44,6 +45,7 @@ class ProductDefinition extends EntityDefinition
     const PROP_AGE_CHECK              = 'ageCheck';
     const PROP_NOTIFICATION           = 'notification';
     const PROP_TRACK_AND_TRACE        = 'trackAndTrace';
+    const PROP_MAILBOX_48             = 'mailbox48';
 
     const ALL_FLAGS = [
         self::STOR_HOME_ALONE             => self::PROP_HOME_ALONE,
@@ -54,6 +56,7 @@ class ProductDefinition extends EntityDefinition
         self::STOR_AGE_CHECK              => self::PROP_AGE_CHECK,
         self::STOR_NOTIFICATION           => self::PROP_NOTIFICATION,
         self::STOR_TRACK_AND_TRACE        => self::PROP_TRACK_AND_TRACE,
+        self::STOR_MAILBOX_48             => self::PROP_MAILBOX_48,
     ];
 
     /**
@@ -108,6 +111,7 @@ class ProductDefinition extends EntityDefinition
             new BoolField(self::STOR_AGE_CHECK, self::PROP_AGE_CHECK),
             new BoolField(self::STOR_NOTIFICATION, self::PROP_NOTIFICATION),
             new BoolField(self::STOR_TRACK_AND_TRACE, self::PROP_TRACK_AND_TRACE),
+            new BoolField(self::STOR_MAILBOX_48, self::PROP_MAILBOX_48)->addFlags(new Since('6.0.0')),
 
             new TranslationsAssociationField(ProductTranslationDefinition::class, 'product_id'),
 
