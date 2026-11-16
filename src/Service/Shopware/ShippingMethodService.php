@@ -75,7 +75,7 @@ class ShippingMethodService
         }
 
         $shippingIDs = [];
-        foreach ([DeliveryType::SHIPMENT, DeliveryType::PICKUP] as $deliveryType) {
+        foreach ([DeliveryType::SHIPMENT, DeliveryType::PICKUP, DeliveryType::MAILBOX] as $deliveryType) {
             $id = $this->createShippingMethod($deliveryType, $rule->getId(), $deliveryTime->getId(), $mediaId, $context);
             $shippingIDs[$deliveryType] = $id;
         }

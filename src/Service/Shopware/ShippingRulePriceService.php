@@ -55,6 +55,11 @@ class ShippingRulePriceService
                     $this->createPricingMatrix($shippingMethodId, $zoneRuleIdMapping[PostNLDefaults::ZONE_ONLY_NETHERLANDS], $context);
                     $this->createPricingMatrix($shippingMethodId, $zoneRuleIdMapping[PostNLDefaults::ZONE_ONLY_BELGIUM], $context);
                     break;
+                case DeliveryType::MAILBOX:
+                    $this->createPricingMatrix($shippingMethodId, $zoneRuleIdMapping[PostNLDefaults::ZONE_ONLY_NETHERLANDS], $context);
+                    $this->createPricingMatrix($shippingMethodId, $zoneRuleIdMapping[PostNLDefaults::ZONE_ONLY_EUROPE], $context);
+                    $this->createPricingMatrix($shippingMethodId, $zoneRuleIdMapping[PostNLDefaults::ZONE_ONLY_REST_OF_WORLD], $context);
+                    break;
             }
         }
     }
