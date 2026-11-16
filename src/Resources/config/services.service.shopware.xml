@@ -32,12 +32,22 @@
             <argument type="service" id="order.repository"/>
         </service>
 
+        <service id="PostNL\Shopware6\Service\Shopware\RuleService">
+            <argument type="service" id="rule.repository"/>
+            <argument type="service" id="postnl.logger"/>
+        </service>
+
         <service id="PostNL\Shopware6\Service\Shopware\ShippingMethodService">
             <argument type="service" id="delivery_time.repository"/>
             <argument type="service" id="media.repository"/>
             <argument type="service" id="rule.repository"/>
             <argument type="service" id="shipping_method.repository"/>
             <argument type="service" id="PostNL\Shopware6\Service\Shopware\MediaService"/>
+            <argument type="service" id="postnl.logger"/>
+        </service>
+
+        <service id="PostNL\Shopware6\Service\Shopware\ShippingRulePriceService">
+            <argument type="service" id="shipping_method_price.repository"/>
             <argument type="service" id="postnl.logger"/>
         </service>
 

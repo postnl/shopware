@@ -2,6 +2,7 @@
 
 namespace PostNL\Shopware6\Service\Shopware;
 
+use PostNL\Shopware6\Service\PostNL\Delivery\DeliveryType;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Shopware\Core\Checkout\Cart\Rule\CartAmountRule;
@@ -28,7 +29,7 @@ class ShippingMethodService
             $container->get('rule.repository'),
             $container->get('shipping_method.repository'),
             MediaService::getInstance($container),
-            $container->get('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE) ?? new NullLogger()
+            $container->get('postnl.logger', ContainerInterface::NULL_ON_INVALID_REFERENCE) ?? new NullLogger()
         );
     }
 
@@ -52,53 +53,14 @@ class ShippingMethodService
         ],
     ];
 
-    /**
-     * @var EntityRepository
-     */
-    private $deliveryTimeRepository;
-
-    /**
-     * @var EntityRepository
-     */
-    private $mediaRepository;
-
-    /**
-     * @var EntityRepository
-     */
-    private $ruleRepository;
-
-    /**
-     * @var EntityRepository
-     */
-    private $shippingMethodRepository;
-
-    /**
-     * @var MediaService
-     */
-    private $mediaService;
-
-    /**
-     * @var LoggerInterface
-     */
-    private $logger;
-
-
     public function __construct(
-        $deliveryTimeRepository,
-        $mediaRepository,
-        $ruleRepository,
-        $shippingMethodRepository,
-        MediaService $mediaService,
-        LoggerInterface $logger
-    )
-    {
-        $this->deliveryTimeRepository = $deliveryTimeRepository;
-        $this->mediaRepository = $mediaRepository;
-        $this->ruleRepository = $ruleRepository;
-        $this->shippingMethodRepository = $shippingMethodRepository;
-        $this->mediaService = $mediaService;
-        $this->logger = $logger;
-    }
+        protected EntityRepository $deliveryTimeRepository,
+        protected EntityRepository $mediaRepository,
+        protected EntityRepository $ruleRepository,
+        protected EntityRepository $shippingMethodRepository,
+        protected MediaService $mediaService,
+        protected LoggerInterface $logger
+    ) {}
 
     public function createShippingMethods(string $pluginDir, Context $context): array
     {
@@ -106,13 +68,14 @@ class ShippingMethodService
             $rule = $this->getCartAmountRule($context);
             $deliveryTime = $this->getDeliveryTime($context);
             $mediaId = $this->getMediaId($pluginDir, $context);
-        } catch (\Exception $e) {
+        }
+        catch (\Exception $e) {
             $this->logger->critical($e->getMessage());
             throw $e;
         }
 
         $shippingIDs = [];
-        foreach (['shipment', 'pickup'] as $deliveryType) {
+        foreach ([DeliveryType::SHIPMENT, DeliveryType::PICKUP] as $deliveryType) {
             $id = $this->createShippingMethod($deliveryType, $rule->getId(), $deliveryTime->getId(), $mediaId, $context);
             $shippingIDs[$deliveryType] = $id;
         }
@@ -137,27 +100,29 @@ class ShippingMethodService
         $id = Uuid::randomHex();
 
         // Create the shipping method
-        $event = $this->shippingMethodRepository->create([
+        $event = $this->shippingMethodRepository->create(
             [
-                'id' => $id,
-                'name' => self::NAMES[$deliveryType],
-                'active' => false,
-                'availabilityRuleId' => $ruleId,
-                'deliveryTimeId' => $deliveryTimeId,
-                'mediaId' => $mediaId,
-                'technicalName' => $this->getTechnicalName($deliveryType),
-                'prices' => [
-                    [
-                        'calculation' => 1,
-                        'currencyId' => $context->getCurrencyId(),
-                        'price' => 0.0,
-                        'quantityStart' => 1,
+                [
+                    'id'                 => $id,
+                    'name'               => self::NAMES[$deliveryType],
+                    'active'             => false,
+                    'availabilityRuleId' => $ruleId,
+                    'deliveryTimeId'     => $deliveryTimeId,
+                    'mediaId'            => $mediaId,
+                    'technicalName'      => $this->getTechnicalName($deliveryType),
+                    'prices'             => [
+                        [
+                            'calculation'   => 1,
+                            'currencyId'    => $context->getCurrencyId(),
+                            'price'         => 0.0,
+                            'quantityStart' => 1,
+                        ],
                     ],
                 ],
             ],
-        ], $context);
+            $context
+        );
 
-        //?
         if (!empty($event->getErrors())) {
             $this->logger->error(
                 implode(', ', $event->getErrors()),
@@ -205,7 +170,7 @@ class ShippingMethodService
     {
         $criteria = new Criteria();
         $criteria->addFilter(new EqualsFilter('moduleTypes', null));
-        $criteria->addFilter(new EqualsFilter('conditions.type', (new CartAmountRule())->getName()));
+        $criteria->addFilter(new EqualsFilter('conditions.type', CartAmountRule::RULE_NAME));
         $criteria->addFilter(new EqualsFilter('conditions.value.amount', 0));
         $criteria->addFilter(new EqualsFilter('conditions.value.operator', CartAmountRule::OPERATOR_GTE));
 
@@ -215,24 +180,26 @@ class ShippingMethodService
             return $rule;
         }
 
-        $writeEvents = $this->ruleRepository->create(
-            [
+        $writeEvents = $this->ruleRepository
+            ->create(
                 [
-                    'name' => 'Cart >= 0',
-                    'priority' => 500,
-                    'conditions' => [
-                        [
-                            'type' => (new CartAmountRule())->getName(),
-                            'value' => [
-                                'amount' => 0,
-                                'operator' => CartAmountRule::OPERATOR_GTE,
+                    [
+                        'name'       => 'Cart >= 0',
+                        'priority'   => 500,
+                        'conditions' => [
+                            [
+                                'type'  => CartAmountRule::RULE_NAME,
+                                'value' => [
+                                    'amount'   => 0,
+                                    'operator' => CartAmountRule::OPERATOR_GTE,
+                                ],
                             ],
                         ],
                     ],
                 ],
-            ],
-            $context
-        )->getEventByEntityName(RuleDefinition::ENTITY_NAME);
+                $context
+            )
+            ->getEventByEntityName(RuleDefinition::ENTITY_NAME);
 
         if (count($writeEvents->getWriteResults()) > 0) {
             return $this->getCartAmountRule($context);
@@ -248,7 +215,7 @@ class ShippingMethodService
      * @return DeliveryTimeEntity|null
      * @throws \Exception
      */
-    private function getDeliveryTime(Context $context): DeliveryTimeEntity
+    protected function getDeliveryTime(Context $context): DeliveryTimeEntity
     {
         $criteria = new Criteria();
         $criteria->addFilter(new EqualsFilter('min', 1));
@@ -261,17 +228,19 @@ class ShippingMethodService
             return $deliveryTime;
         }
 
-        $writeEvents = $this->deliveryTimeRepository->create(
-            [
+        $writeEvents = $this->deliveryTimeRepository
+            ->create(
                 [
-                    'name' => '1-3 days',
-                    'min' => 1,
-                    'max' => 3,
-                    'unit' => 'day',
+                    [
+                        'name' => '1-3 days',
+                        'min'  => 1,
+                        'max'  => 3,
+                        'unit' => 'day',
+                    ],
                 ],
-            ],
-            $context
-        )->getEventByEntityName(DeliveryTimeDefinition::ENTITY_NAME);
+                $context
+            )
+            ->getEventByEntityName(DeliveryTimeDefinition::ENTITY_NAME);
 
         if (count($writeEvents->getWriteResults()) > 0) {
             return $this->getDeliveryTime($context);
@@ -298,7 +267,6 @@ class ShippingMethodService
 
     public function saveIcon(string $pluginDir, string $fileName, Context $context, ?string $mediaId = null): string
     {
-
         $iconMime = 'image/png';
         $iconExt = 'png';
         $iconPath = realpath(implode(DIRECTORY_SEPARATOR, [

@@ -1,12 +1,14 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace PostNL\Shopware6;
 
 use Doctrine\DBAL\Connection;
-use PostNL\Shopware6\Service\PostNL\RuleCreatorService;
-use PostNL\Shopware6\Service\PostNL\ShippingRulePriceCreatorService;
 use PostNL\Shopware6\Service\Shopware\CustomField\CustomFieldInstaller;
+use PostNL\Shopware6\Service\Shopware\RuleService;
 use PostNL\Shopware6\Service\Shopware\ShippingMethodService;
+use PostNL\Shopware6\Service\Shopware\ShippingRulePriceService;
 use Shopware\Core\Framework\Plugin;
 use Shopware\Core\Framework\Plugin\Context\ActivateContext;
 use Shopware\Core\Framework\Plugin\Context\InstallContext;
@@ -23,7 +25,6 @@ if (file_exists(dirname(__DIR__) . '/vendor/autoload.php')) {
 
 class PostNLShopware extends Plugin
 {
-
     public function install(InstallContext $installContext): void
     {
         CustomFieldInstaller::createFactory($this->container)->install($installContext->getContext());
@@ -53,20 +54,13 @@ class PostNLShopware extends Plugin
         parent::activate($activateContext);
 
         $shippingMethodService = ShippingMethodService::instance($this->container);
-        $shippingMethodIDs = $shippingMethodService->createShippingMethods($this->getPath(), $activateContext->getContext());
+        $shippingMethodIds = $shippingMethodService->createShippingMethods($this->getPath(), $activateContext->getContext());
 
-        /** @var RuleCreatorService $ruleCreatorService */
-        $ruleCreatorService = $this->container->get(RuleCreatorService::class);
-        $ruleIDs = $ruleCreatorService->create($activateContext, $this->container);
+        $ruleService = RuleService::instance($this->container);
+        $ruleIds = $ruleService->addPostNLShippingRules($activateContext->getContext());
 
-        /** @var ShippingRulePriceCreatorService $shippingRulePriceCreator */
-        $shippingRulePriceCreator = $this->container->get(ShippingRulePriceCreatorService::class);
-        $shippingRulePriceCreator->create(
-            $shippingMethodIDs,
-            $ruleIDs,
-            $activateContext,
-            $this->container
-        );
+        $shippingRulePriceService = ShippingRulePriceService::instance($this->container);
+        $shippingRulePriceService->createPricingMatrices($shippingMethodIds, $ruleIds, $activateContext->getContext());
     }
 
     public function uninstall(UninstallContext $uninstallContext): void
@@ -79,8 +73,8 @@ class PostNLShopware extends Plugin
 
         try {
             CustomFieldInstaller::createFactory($this->container)->uninstall($uninstallContext->getContext());
-        } catch(\Throwable $e) {
         }
+        catch(\Throwable $e) {}
 
         /** @var Connection $connection */
         $connection = $this->container->get(Connection::class);
