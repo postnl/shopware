@@ -10,11 +10,31 @@ use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\EqualsFilter;
+use Shopware\Core\Framework\Util\Hasher;
 use Shopware\Core\Framework\Uuid\Uuid;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
+/**
+ * Custom MediaService mimicking Shopware's core MediaService and FileFetcher.
+ *
+ * Shopware's core MediaService (\Shopware\Core\Content\Media\MediaService) and FileFetcher
+ * (\Shopware\Core\Content\Media\File\FileFetcher) are registered as private services in the
+ * dependency injection container and marked internal. Consequently, they cannot be resolved
+ * from the container via `$container->get(...)` during plugin lifecycle events (e.g., install/update)
+ * when standard constructor dependency injection is unavailable.
+ *
+ * This class provides a self-contained implementation that only depends on public services:
+ * - FileSaver (\Shopware\Core\Content\Media\File\FileSaver)
+ * - media.repository
+ * - media_folder.repository
+ *
+ * Methods originally delegated to FileFetcher (such as fetchBlob and cleanUpTempFile) are inlined directly into this class.
+ */
 class MediaService
 {
+    /**
+     * Factory method to instantiate MediaService using only public services from the container.
+     */
     public static function getInstance(ContainerInterface $container): MediaService
     {
         return new self(
@@ -24,20 +44,17 @@ class MediaService
         );
     }
 
-    protected FileSaver $fileSaver;
-    protected EntityRepository $mediaRepository;
-    protected EntityRepository $mediaFolderRepository;
-
     public function __construct(
-        FileSaver $fileSaver,
-        EntityRepository $mediaRepository,
-        EntityRepository $mediaFolderRepository,
-    ) {
-        $this->fileSaver = $fileSaver;
-        $this->mediaRepository = $mediaRepository;
-        $this->mediaFolderRepository = $mediaFolderRepository;
-    }
+        protected FileSaver $fileSaver,
+        protected EntityRepository $mediaRepository,
+        protected EntityRepository $mediaFolderRepository
+    ) {}
 
+    /**
+     * Saves a binary blob as a media file in the repository.
+     *
+     * Based on \Shopware\Core\Content\Media\MediaService::saveFile.
+     */
     public function saveFile(
         string $blob,
         string $extension,
@@ -60,6 +77,11 @@ class MediaService
         return $mediaId;
     }
 
+    /**
+     * Writes raw binary data to a temporary file and returns a MediaFile representation.
+     *
+     * Inlined from \Shopware\Core\Content\Media\File\FileFetcher::fetchBlob to avoid dependency on private FileFetcher service.
+     */
     public function fetchBlob(string $blob, string $extension, string $contentType): MediaFile
     {
         $tempFile = (string) tempnam(sys_get_temp_dir(), '');
@@ -67,17 +89,22 @@ class MediaService
         \assert($fh !== false);
 
         $blobSize = (int) @fwrite($fh, $blob);
-        $fileHash = $tempFile ? hash_file('md5', $tempFile) : null;
+        $fileHash = $tempFile ? Hasher::hashFile($tempFile, 'md5') : null;
 
         return new MediaFile(
             $tempFile,
             $contentType,
             $extension,
             $blobSize,
-            $fileHash ?: null
+            $fileHash
         );
     }
 
+    /**
+     * Removes temporary files created during blob fetching.
+     *
+     * Inlined from \Shopware\Core\Content\Media\File\FileFetcher::cleanUpTempFile to avoid dependency on private FileFetcher service.
+     */
     public function cleanUpTempFile(MediaFile $mediaFile): void
     {
         if ($mediaFile->getFileName() !== '') {
@@ -85,6 +112,11 @@ class MediaService
         }
     }
 
+    /**
+     * Creates a new media entity in the specified default folder.
+     *
+     * Based on \Shopware\Core\Content\Media\MediaService::createMediaInFolder.
+     */
     public function createMediaInFolder(string $folder, Context $context, bool $private = true): string
     {
         $mediaId = Uuid::randomHex();
@@ -102,6 +134,11 @@ class MediaService
         return $mediaId;
     }
 
+    /**
+     * Retrieves the default folder ID for the given entity folder name.
+     *
+     * Based on \Shopware\Core\Content\Media\MediaService::getMediaDefaultFolderId.
+     */
     private function getMediaDefaultFolderId(string $folder, Context $context): ?string
     {
         $criteria = new Criteria();
