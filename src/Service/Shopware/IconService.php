@@ -49,14 +49,15 @@ class IconService
     public function iconRequiresChange(Context $context): bool
     {
         $icon = $this->getIcon($context);
+        $iconHash = $icon->getFileHash() ?? $icon->getMetaData()['hash'] ?? null;
 
-        if(!$icon instanceof MediaEntity || !$icon->hasFile() || !$icon->getFileHash()) {
+        if(!$icon instanceof MediaEntity || !$icon->hasFile() || !$iconHash) {
             return true;
         }
 
         $localHash = Hasher::hashFile($this->getIconPath(), 'md5');
 
-        return $localHash !== $icon->getFileHash();
+        return $localHash !== $iconHash;
     }
 
     /**
