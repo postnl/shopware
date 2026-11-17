@@ -33,27 +33,16 @@ class PostNLShopware extends Plugin
 
     public function update(UpdateContext $updateContext): void
     {
-        $iconService = IconService::instance($this->container, $this->getPath());
-        $iconService->updateIconIfChanged($updateContext->getContext());
-
         CustomFieldInstaller::createFactory($this->container)->install($updateContext->getContext());
+
+        $this->installShippingMethods($updateContext);
     }
 
     public function activate(ActivateContext $activateContext): void
     {
         parent::activate($activateContext);
 
-        $iconService = IconService::instance($this->container, $this->getPath());
-        $iconId = $iconService->getIcon($activateContext->getContext())?->getId() ?? $iconService->saveIcon($activateContext->getContext());
-
-        $shippingMethodService = ShippingMethodService::instance($this->container);
-        $shippingMethodIds = $shippingMethodService->createShippingMethods($iconId, $activateContext->getContext());
-
-        $ruleService = RuleService::instance($this->container);
-        $ruleIds = $ruleService->addPostNLShippingRules($activateContext->getContext());
-
-        $shippingRulePriceService = ShippingRulePriceService::instance($this->container);
-        $shippingRulePriceService->createPricingMatrices($shippingMethodIds, $ruleIds, $activateContext->getContext());
+        $this->installShippingMethods($activateContext);
     }
 
     public function uninstall(UninstallContext $uninstallContext): void
@@ -79,6 +68,23 @@ class PostNLShopware extends Plugin
         $connection->executeStatement("DROP TABLE `postnl_product_translation`");
         $connection->executeStatement("DROP TABLE `postnl_option`");
         $connection->executeStatement("DROP TABLE `postnl_product`");
+    }
+
+    protected function installShippingMethods(InstallContext $installContext): void
+    {
+        $iconService = IconService::instance($this->container, $this->getPath());
+        $iconId = $iconService->iconRequiresChange($installContext->getContext())
+            ? $iconService->saveIcon($installContext->getContext(), $iconService->getIcon($installContext->getContext())?->getId())
+            : $iconService->getIcon($installContext->getContext())?->getId() ?? $iconService->saveIcon($installContext->getContext());
+
+        $shippingMethodService = ShippingMethodService::instance($this->container);
+        $shippingMethodIds = $shippingMethodService->createShippingMethods($iconId, $installContext->getContext());
+
+        $ruleService = RuleService::instance($this->container);
+        $ruleIds = $ruleService->addPostNLShippingRules($installContext->getContext());
+
+        $shippingRulePriceService = ShippingRulePriceService::instance($this->container);
+        $shippingRulePriceService->createPricingMatrices($shippingMethodIds, $ruleIds, $installContext->getContext());
     }
 }
 

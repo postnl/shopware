@@ -59,13 +59,6 @@ class IconService
         return $localHash !== $icon->getFileHash();
     }
 
-    public function updateIconIfChanged(Context $context): void
-    {
-        if($this->iconRequiresChange($context)) {
-            $this->saveIcon($context, $this->getIcon($context)?->getId());
-        }
-    }
-
     /**
      * @param string|null $mediaId Saves the icon with this media ID, useful when updating the icon
      * @return string The media ID of the newly saved icon.
