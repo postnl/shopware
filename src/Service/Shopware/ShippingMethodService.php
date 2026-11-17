@@ -7,7 +7,6 @@ use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Shopware\Core\Checkout\Cart\Rule\CartAmountRule;
 use Shopware\Core\Checkout\Shipping\ShippingMethodEntity;
-use Shopware\Core\Content\Media\MediaEntity;
 use Shopware\Core\Content\Rule\RuleDefinition;
 use Shopware\Core\Content\Rule\RuleEntity;
 use Shopware\Core\Framework\Context;
@@ -25,15 +24,11 @@ class ShippingMethodService
     {
         return new ShippingMethodService(
             $container->get('delivery_time.repository'),
-            $container->get('media.repository'),
             $container->get('rule.repository'),
             $container->get('shipping_method.repository'),
-            MediaService::getInstance($container),
             $container->get('postnl.logger', ContainerInterface::NULL_ON_INVALID_REFERENCE) ?? new NullLogger()
         );
     }
-
-    public const ICON_NAME = 'postnl-icon';
 
     private const NAMES = [
         'shipment' => [
@@ -55,38 +50,35 @@ class ShippingMethodService
 
     public function __construct(
         protected EntityRepository $deliveryTimeRepository,
-        protected EntityRepository $mediaRepository,
         protected EntityRepository $ruleRepository,
         protected EntityRepository $shippingMethodRepository,
-        protected MediaService $mediaService,
-        protected LoggerInterface $logger
+        protected LoggerInterface  $logger
     ) {}
 
-    public function createShippingMethods(string $pluginDir, Context $context): array
+    public function createShippingMethods(string $iconId, Context $context): array
     {
         try {
             $rule = $this->getCartAmountRule($context);
             $deliveryTime = $this->getDeliveryTime($context);
-            $mediaId = $this->getMediaId($pluginDir, $context);
         }
         catch (\Exception $e) {
             $this->logger->critical($e->getMessage());
             throw $e;
         }
 
-        $shippingIDs = [];
+        $shippingIds = [];
         foreach ([DeliveryType::SHIPMENT, DeliveryType::PICKUP, DeliveryType::MAILBOX] as $deliveryType) {
-            $id = $this->createShippingMethod($deliveryType, $rule->getId(), $deliveryTime->getId(), $mediaId, $context);
-            $shippingIDs[$deliveryType] = $id;
+            $shippingIds[$deliveryType] = $this->createShippingMethod($deliveryType, $rule->getId(), $deliveryTime->getId(), $iconId, $context);
         }
-        return $shippingIDs;
+
+        return $shippingIds;
     }
 
     public function createShippingMethod(
         string  $deliveryType,
         string  $ruleId,
         string  $deliveryTimeId,
-        string  $mediaId,
+        string  $iconId,
         Context $context
     ): string
     {
@@ -108,7 +100,7 @@ class ShippingMethodService
                     'active'             => false,
                     'availabilityRuleId' => $ruleId,
                     'deliveryTimeId'     => $deliveryTimeId,
-                    'mediaId'            => $mediaId,
+                    'mediaId'            => $iconId,
                     'technicalName'      => $this->getTechnicalName($deliveryType),
                     'prices'             => [
                         [
@@ -247,45 +239,5 @@ class ShippingMethodService
         }
 
         throw new \Exception('Could not get delivery time for shipping methods');
-    }
-
-    public function getMediaId(string $pluginDir, Context $context): string
-    {
-        $fileName = self::ICON_NAME;
-
-        $criteria = new Criteria();
-        $criteria->addFilter(new EqualsFilter('fileName', $fileName));
-
-        $icon = $this->mediaRepository->search($criteria, $context)->first();
-
-        if ($icon instanceof MediaEntity) {
-            return $icon->getId();
-        }
-
-        return $this->saveIcon($pluginDir, $fileName, $context);
-    }
-
-    public function saveIcon(string $pluginDir, string $fileName, Context $context, ?string $mediaId = null): string
-    {
-        $iconMime = 'image/png';
-        $iconExt = 'png';
-        $iconPath = realpath(implode(DIRECTORY_SEPARATOR, [
-            $pluginDir,
-            'Resources',
-            'config',
-            'plugin.png',
-        ]));
-        $iconBlob = file_get_contents($iconPath);
-
-        return $this->mediaService->saveFile(
-            $iconBlob,
-            $iconExt,
-            $iconMime,
-            $fileName,
-            $context,
-            '',
-            $mediaId,
-            false
-        );
     }
 }

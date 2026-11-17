@@ -54,6 +54,8 @@ class MediaService
      * Saves a binary blob as a media file in the repository.
      *
      * Based on \Shopware\Core\Content\Media\MediaService::saveFile.
+     *
+     * @see \Shopware\Core\Content\Media\MediaService::saveFile
      */
     public function saveFile(
         string $blob,
@@ -81,6 +83,8 @@ class MediaService
      * Writes raw binary data to a temporary file and returns a MediaFile representation.
      *
      * Inlined from \Shopware\Core\Content\Media\File\FileFetcher::fetchBlob to avoid dependency on private FileFetcher service.
+     *
+     * @see \Shopware\Core\Content\Media\File\FileFetcher::fetchBlob
      */
     public function fetchBlob(string $blob, string $extension, string $contentType): MediaFile
     {
@@ -104,6 +108,8 @@ class MediaService
      * Removes temporary files created during blob fetching.
      *
      * Inlined from \Shopware\Core\Content\Media\File\FileFetcher::cleanUpTempFile to avoid dependency on private FileFetcher service.
+     *
+     * @see \Shopware\Core\Content\Media\File\FileFetcher::cleanUpTempFile
      */
     public function cleanUpTempFile(MediaFile $mediaFile): void
     {
@@ -116,6 +122,8 @@ class MediaService
      * Creates a new media entity in the specified default folder.
      *
      * Based on \Shopware\Core\Content\Media\MediaService::createMediaInFolder.
+     *
+     * @see \Shopware\Core\Content\Media\MediaService::createMediaInFolder
      */
     public function createMediaInFolder(string $folder, Context $context, bool $private = true): string
     {
@@ -138,6 +146,8 @@ class MediaService
      * Retrieves the default folder ID for the given entity folder name.
      *
      * Based on \Shopware\Core\Content\Media\MediaService::getMediaDefaultFolderId.
+     *
+     * @see \Shopware\Core\Content\Media\MediaService::getMediaDefaultFolderId
      */
     private function getMediaDefaultFolderId(string $folder, Context $context): ?string
     {

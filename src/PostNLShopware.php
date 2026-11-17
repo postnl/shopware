@@ -6,6 +6,7 @@ namespace PostNL\Shopware6;
 
 use Doctrine\DBAL\Connection;
 use PostNL\Shopware6\Service\Shopware\CustomField\CustomFieldInstaller;
+use PostNL\Shopware6\Service\Shopware\IconService;
 use PostNL\Shopware6\Service\Shopware\RuleService;
 use PostNL\Shopware6\Service\Shopware\ShippingMethodService;
 use PostNL\Shopware6\Service\Shopware\ShippingRulePriceService;
@@ -32,19 +33,8 @@ class PostNLShopware extends Plugin
 
     public function update(UpdateContext $updateContext): void
     {
-        if(version_compare($updateContext->getCurrentPluginVersion(), "4", ">=") &&
-            version_compare($updateContext->getCurrentPluginVersion(), "4.1.0", "<")) {
-            // If current version of the plugin is higher than v4, abut lower than 4.1.0
-            $shippingMethodService = ShippingMethodService::instance($this->container);
-
-            $mediaId = $shippingMethodService->getMediaId($this->getPath(), $updateContext->getContext());
-            $shippingMethodService->saveIcon(
-                $this->getPath(),
-                ShippingMethodService::ICON_NAME,
-                $updateContext->getContext(),
-                $mediaId
-            );
-        }
+        $iconService = IconService::instance($this->container, $this->getPath());
+        $iconService->updateIconIfChanged($updateContext->getContext());
 
         CustomFieldInstaller::createFactory($this->container)->install($updateContext->getContext());
     }
@@ -53,8 +43,11 @@ class PostNLShopware extends Plugin
     {
         parent::activate($activateContext);
 
+        $iconService = IconService::instance($this->container, $this->getPath());
+        $iconId = $iconService->getIcon($activateContext->getContext())?->getId() ?? $iconService->saveIcon($activateContext->getContext());
+
         $shippingMethodService = ShippingMethodService::instance($this->container);
-        $shippingMethodIds = $shippingMethodService->createShippingMethods($this->getPath(), $activateContext->getContext());
+        $shippingMethodIds = $shippingMethodService->createShippingMethods($iconId, $activateContext->getContext());
 
         $ruleService = RuleService::instance($this->container);
         $ruleIds = $ruleService->addPostNLShippingRules($activateContext->getContext());
