@@ -111,7 +111,7 @@ class ProductDefinition extends EntityDefinition
             new BoolField(self::STOR_AGE_CHECK, self::PROP_AGE_CHECK),
             new BoolField(self::STOR_NOTIFICATION, self::PROP_NOTIFICATION),
             new BoolField(self::STOR_TRACK_AND_TRACE, self::PROP_TRACK_AND_TRACE),
-            new BoolField(self::STOR_MAILBOX_48, self::PROP_MAILBOX_48)->addFlags(new Since('6.0.0')),
+            (new BoolField(self::STOR_MAILBOX_48, self::PROP_MAILBOX_48))->addFlags(new Since('6.0.0')),
 
             new TranslationsAssociationField(ProductTranslationDefinition::class, 'product_id'),
 
