@@ -46,7 +46,7 @@ class ClientFactory
             httpHeaders: [
                 'SourceSystem' => '25',
                 'X-PostNL-Client-Info' => php_uname(),
-                'X-PostNL-Client-Versions' => $this->versionProvider->getAllAsString()
+                'X-PostNL-Client-Versions' => $this->versionProvider->getAllAsString($apiVersion)
             ],
             logger: $this->logger,
         );

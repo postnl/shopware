@@ -41,9 +41,33 @@
         </service>
 
         <service id="PostNL\Shopware6\Service\PostNL\VersionProvider">
+            <argument type="tagged" tag="postnl.version.provider"/>
+        </service>
+
+        <service id="PostNL\Shopware6\Service\PostNL\VersionProvider\ShopwareVersionProvider">
             <argument>%kernel.shopware_version%</argument>
+            <tag name="postnl.version.provider"/>
+        </service>
+
+        <service id="PostNL\Shopware6\Service\PostNL\VersionProvider\PluginVersionProvider">
+            <argument type="service" id="PostNL\Shopware6\Service\Shopware\PluginService"/>
+            <tag name="postnl.version.provider"/>
+        </service>
+
+        <service id="PostNL\Shopware6\Service\PostNL\VersionProvider\PHPVersionProvider">
+            <tag name="postnl.version.provider"/>
+        </service>
+
+        <service id="PostNL\Shopware6\Service\PostNL\VersionProvider\PostNLV2SDKVersionProvider">
             <argument>%kernel.project_dir%</argument>
             <argument type="service" id="PostNL\Shopware6\Service\Shopware\PluginService"/>
+            <tag name="postnl.version.provider"/>
+        </service>
+
+        <service id="PostNL\Shopware6\Service\PostNL\VersionProvider\PostNLV4SDKVersionProvider">
+            <argument>%kernel.project_dir%</argument>
+            <argument type="service" id="PostNL\Shopware6\Service\Shopware\PluginService"/>
+            <tag name="postnl.version.provider"/>
         </service>
 
         <service id="PostNL\Shopware6\Service\PostNL\ShipmentService">
