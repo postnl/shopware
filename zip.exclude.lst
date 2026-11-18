@@ -20,3 +20,5 @@
 *administration/.tmp*
 *administration/node_modules*
 *storefront/node_modules*
+
+auth.json
