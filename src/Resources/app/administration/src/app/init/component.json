@@ -14,6 +14,7 @@
     "postnl-config-product-selection-pickup-nl-be-default": "postnl-config-product-selection-base",
     "postnl-config-product-selection-pickup-nl-nl-alternative": "postnl-config-product-selection-base",
     "postnl-config-product-selection-pickup-nl-nl-default": "postnl-config-product-selection-base",
+    "postnl-config-product-selection-mailbox-nl-nl-default": "postnl-config-product-selection-base",
     "postnl-config-product-selection-shipment-be-be-alternative": "postnl-config-product-selection-base",
     "postnl-config-product-selection-shipment-be-be-default": "postnl-config-product-selection-base",
     "postnl-config-product-selection-shipment-be-eu-default": "postnl-config-product-selection-base",

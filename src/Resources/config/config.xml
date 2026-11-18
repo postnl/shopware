@@ -133,6 +133,13 @@
             <label lang="nl-NL">Ophalen bij een PostNL-punt, van NL naar BE</label>
         </component>
 
+        <component name="postnl-config-product-selection-mailbox-nl-nl-default">
+            <name>productMailboxNlNlDefault</name>
+            <label>Mailbox parcel, from NL to NL</label>
+            <label lang="de-DE">Briefkasten-Paket, von NL nach NL</label>
+            <label lang="nl-NL">Brievenbuspakje, van NL naar NL</label>
+        </component>
+
 
         <component name="postnl-config-product-selection-shipment-be-be-default">
             <name>productShipmentBeBeDefault</name>

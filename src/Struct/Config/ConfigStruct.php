@@ -78,6 +78,11 @@ class ConfigStruct extends AttributeStruct
     /**
      * @var ProductSelectionStruct
      */
+    protected $productMailboxNlNlDefault;
+
+    /**
+     * @var ProductSelectionStruct
+     */
     protected $productShipmentBeBeDefault;
 
     /**
@@ -286,6 +291,11 @@ class ConfigStruct extends AttributeStruct
     public function getProductPickupNlNlDefault(): ProductSelectionStruct
     {
         return $this->productPickupNlNlDefault;
+    }
+
+    public function getProductMailboxNlNlDefault(): ProductSelectionStruct
+    {
+        return $this->productMailboxNlNlDefault;
     }
 
     /**
