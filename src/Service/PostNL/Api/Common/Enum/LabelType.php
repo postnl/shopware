@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace PostNL\Shopware6\Service\PostNL\Api\Common\Enum;
 
-enum LabelType
+enum LabelType: string
 {
-    case Label;
-    case ReturnLabel;
-    case PrintcodeLabel;
+    case Label = 'Label';
+    case ReturnLabel = 'Return Label';
+    case PrintcodeLabel = 'Printcode Label';
 }

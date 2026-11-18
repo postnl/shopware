@@ -501,7 +501,7 @@ class ShipmentService
                 $labels->add(
                     new LabelDTO(
                         barcode: match ($responseLabel->labelType) {
-                            "Label" => $item->barcode,
+                            "Label", "PrintcodeLabel" => $item->barcode,
                             "Return Label" => $item->returnBarcode,
                             default => null,
                         },

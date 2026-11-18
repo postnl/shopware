@@ -142,7 +142,7 @@ class ShipmentFacade
 
             $_labels = [];
             foreach ($labels as $label) {
-                $_labels[] = new Label($label->getContent(), $label->getBarcode() ?? '', 'pdf');
+                $_labels[] = new Label($label->getContent(), $label->getBarcode() ?? '', $label->getLabelType()->value);
             }
 
             try {
