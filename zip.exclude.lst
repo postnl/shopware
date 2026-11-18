@@ -8,6 +8,7 @@
 */.editorconfig
 */.php-cs-fixer.php
 */.phpstan*.neon
+*/auth.json
 */infection.json5
 */makefile
 */php-scoper.*
@@ -20,5 +21,3 @@
 *administration/.tmp*
 *administration/node_modules*
 *storefront/node_modules*
-
-auth.json
