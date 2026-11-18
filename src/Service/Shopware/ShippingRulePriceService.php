@@ -3,7 +3,9 @@
 namespace PostNL\Shopware6\Service\Shopware;
 
 use PostNL\Shopware6\Defaults as PostNLDefaults;
+use PostNL\Shopware6\Service\PostNL\Delivery\DeliveryType;
 use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use Shopware\Core\Checkout\Shipping\Aggregate\ShippingMethodPrice\ShippingMethodPriceEntity;
 use Shopware\Core\Defaults;
 use Shopware\Core\Framework\Context;
@@ -12,61 +14,56 @@ use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\EqualsFilter;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\MultiFilter;
 use Shopware\Core\Framework\Uuid\Uuid;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 
 class ShippingRulePriceService
 {
-    /**
-     * @var EntityRepository
-     */
-    private $shippingMethodPricesRepository;
-
-    /**
-     * @var LoggerInterface
-     */
-    private $logger;
-
-    /**
-     * @param EntityRepository $shippingMethodPricesRepository
-     * @param LoggerInterface  $logger
-     */
-    public function __construct($shippingMethodPricesRepository, LoggerInterface $logger)
+    public static function instance(ContainerInterface $container,): self
     {
-        $this->shippingMethodPricesRepository = $shippingMethodPricesRepository;
-        $this->logger = $logger;
+        return new self(
+            $container->get('shipping_method_price.repository'),
+            $container->get('postnl.logger', ContainerInterface::NULL_ON_INVALID_REFERENCE) ?? new NullLogger()
+        );
     }
+
+    public function __construct(
+        protected EntityRepository $shippingMethodPriceRepository,
+        protected LoggerInterface  $logger,
+    ) {}
 
     /**
      * Create pricing matrices for a rule
      *
-     * @param array   $shippingMethodArray
-     * @param array   $ruleIds
-     * @param Context $context
-     * @return void
+     * @param array<string, string> $shippingTypeIdMapping Maps a shipping method (shipment, pickup, mailbox) to its Shopware ID.
+     * @param array<string, string> $zoneRuleIdMapping Maps a PostNL zone to its Shopware rule ID.
      */
-    public function createPricingMatrices(array $shippingMethodArray, array $ruleIds, Context $context)
+    public function createPricingMatrices(
+        array   $shippingTypeIdMapping,
+        array   $zoneRuleIdMapping,
+        Context $context
+    ): void
     {
-        foreach ($shippingMethodArray as $shippingMethod => $shippingMethodId) {
-            switch ($shippingMethod) {
-                case 'shipment':
-                    $this->createPricingMatrix($shippingMethodId, $ruleIds[PostNLDefaults::ZONE_ONLY_NETHERLANDS], $context);
-                    $this->createPricingMatrix($shippingMethodId, $ruleIds[PostNLDefaults::ZONE_ONLY_BELGIUM], $context);
-                    $this->createPricingMatrix($shippingMethodId, $ruleIds[PostNLDefaults::ZONE_ONLY_EUROPE], $context);
-                    $this->createPricingMatrix($shippingMethodId, $ruleIds[PostNLDefaults::ZONE_ONLY_REST_OF_WORLD], $context);
+        foreach ($shippingTypeIdMapping as $shippingType => $shippingMethodId) {
+            switch ($shippingType) {
+                case DeliveryType::SHIPMENT:
+                    $this->createPricingMatrix($shippingMethodId, $zoneRuleIdMapping[PostNLDefaults::ZONE_ONLY_NETHERLANDS], $context);
+                    $this->createPricingMatrix($shippingMethodId, $zoneRuleIdMapping[PostNLDefaults::ZONE_ONLY_BELGIUM], $context);
+                    $this->createPricingMatrix($shippingMethodId, $zoneRuleIdMapping[PostNLDefaults::ZONE_ONLY_EUROPE], $context);
+                    $this->createPricingMatrix($shippingMethodId, $zoneRuleIdMapping[PostNLDefaults::ZONE_ONLY_REST_OF_WORLD], $context);
                     break;
-                case 'pickup':
-                    $this->createPricingMatrix($shippingMethodId, $ruleIds[PostNLDefaults::ZONE_ONLY_NETHERLANDS], $context);
-                    $this->createPricingMatrix($shippingMethodId, $ruleIds[PostNLDefaults::ZONE_ONLY_BELGIUM], $context);
+                case DeliveryType::PICKUP:
+                    $this->createPricingMatrix($shippingMethodId, $zoneRuleIdMapping[PostNLDefaults::ZONE_ONLY_NETHERLANDS], $context);
+                    $this->createPricingMatrix($shippingMethodId, $zoneRuleIdMapping[PostNLDefaults::ZONE_ONLY_BELGIUM], $context);
+                    break;
+                case DeliveryType::MAILBOX:
+                    $this->createPricingMatrix($shippingMethodId, $zoneRuleIdMapping[PostNLDefaults::ZONE_ONLY_NETHERLANDS], $context);
+                    $this->createPricingMatrix($shippingMethodId, $zoneRuleIdMapping[PostNLDefaults::ZONE_ONLY_EUROPE], $context);
+                    $this->createPricingMatrix($shippingMethodId, $zoneRuleIdMapping[PostNLDefaults::ZONE_ONLY_REST_OF_WORLD], $context);
                     break;
             }
         }
     }
 
-    /**
-     * @param string  $shippingMethodId
-     * @param string  $ruleId
-     * @param Context $context
-     * @return string|null
-     */
     public function createPricingMatrix(string $shippingMethodId, string $ruleId, Context $context): ?string
     {
         //Check if it does not already exist
@@ -81,26 +78,26 @@ class ShippingRulePriceService
             )
         );
 
-        $result = $this->shippingMethodPricesRepository->search($criteria, $context);
+        $result = $this->shippingMethodPriceRepository->search($criteria, $context);
 
         if ($result->getTotal() > 0) {
             /** @var ShippingMethodPriceEntity $entity */
-            $entity = $result->first();
+            $entity = $result->getEntities()->first();
             return $entity->getId();
         }
 
         //It does not, create.
         $id = Uuid::randomHex();
-        $currencyPrice =
-            ['c' . Defaults::CURRENCY => [
-                'net' => '0',
-                'gross' => '0',
-                'linked' => false,
+        $currencyPrice = [
+            'c' . Defaults::CURRENCY => [
+                'net'        => '0',
+                'gross'      => '0',
+                'linked'     => false,
                 'currencyId' => Defaults::CURRENCY,
             ],
-            ];
+        ];
 
-        $result = $this->shippingMethodPricesRepository->create(
+        $result = $this->shippingMethodPriceRepository->create(
             [
                 [
                     'id' => $id,
@@ -111,11 +108,14 @@ class ShippingRulePriceService
                     'ruleId' => $ruleId,
                     'price' => 0,
                 ],
-            ], $context);
+            ],
+            $context
+        );
 
         if (empty($result->getErrors())) {
             return $id;
-        } else {
+        }
+        else {
             $this->logger->error("Could not create Shipping method price",
                 [
                     'shippingMethodId' => $shippingMethodId,
@@ -124,6 +124,5 @@ class ShippingRulePriceService
                 ]);
             return null;
         }
-
     }
 }

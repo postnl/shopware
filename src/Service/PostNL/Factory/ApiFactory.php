@@ -42,7 +42,7 @@ class ApiFactory
 
             $requestFactory = new GuzzleRequestFactory();
             $requestFactory->addHeader('SourceSystem', 25);
-            $requestFactory->addHeader('X-PostNL-Client-Versions', $this->versionProvider->getAllAsString(Context::createDefaultContext()));
+            $requestFactory->addHeader('X-PostNL-Client-Versions', $this->versionProvider->getAllAsString(ApiVersion::V2));
 
             if (function_exists("php_uname")) {
                 $requestFactory->addHeader('X-PostNL-Client-Info', php_uname());

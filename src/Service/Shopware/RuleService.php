@@ -1,48 +1,41 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PostNL\Shopware6\Service\Shopware;
 
 use PostNL\Shopware6\Defaults;
 use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\EqualsFilter;
 use Shopware\Core\Framework\Uuid\Uuid;
-use Symfony\Contracts\Translation\TranslatorInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 
 class RuleService
 {
-    /**
-     * @var EntityRepository
-     */
-    private $ruleRepository;
-
-    /**
-     * @var LoggerInterface
-     */
-    private $logger;
-
-    /**
-     * @param EntityRepository    $ruleRepository
-     * @param LoggerInterface     $logger
-     * @param TranslatorInterface $translator
-     */
-    public function __construct($ruleRepository, LoggerInterface $logger)
+    public static function instance(ContainerInterface $container): self
     {
-        $this->ruleRepository = $ruleRepository;
-        $this->logger = $logger;
+        return new self(
+            $container->get('rule.repository'),
+            $container->get('postnl.logger', ContainerInterface::NULL_ON_INVALID_REFERENCE) ?? new NullLogger()
+        );
     }
 
+    public function __construct(
+        protected EntityRepository $ruleRepository,
+        protected LoggerInterface  $logger
+    ) {}
 
     public function addPostNLShippingRules(Context $context): array
     {
-
         $zoneArray = [
-            Defaults::ZONE_ONLY_EUROPE => "EU",
-            Defaults::ZONE_ONLY_BELGIUM => "BE",
+            Defaults::ZONE_ONLY_NETHERLANDS   => "NL",
+            Defaults::ZONE_ONLY_BELGIUM       => "BE",
+            Defaults::ZONE_ONLY_EUROPE        => "EU",
             Defaults::ZONE_ONLY_REST_OF_WORLD => "GLOBAL",
-            Defaults::ZONE_ONLY_NETHERLANDS => "NL",
         ];
 
         $resultArray = [];
@@ -54,15 +47,10 @@ class RuleService
         return $resultArray;
     }
 
-    /**
-     * @param string  $name
-     * @param string  $zone
-     * @param Context $context
-     * @return string|null id
-     */
     private function addPostNLShippingRule(string $name, string $zone, Context $context): ?string
     {
         $this->logger->info("Checking for shipping rule");
+
         $criteria = new Criteria();
         $criteria->addFilter(
             new EqualsFilter('conditions.value.postNLZones', "[\"" . $zone . "\"]")
@@ -78,24 +66,28 @@ class RuleService
 
         $id = Uuid::randomHex();
 
-        $result = $this->ruleRepository->create([
+        $result = $this->ruleRepository->create(
             [
-                'id' => $id,
-                'name' => $name,
-                'priority' => 100,
-                'conditions' => [
-                    [
-                        'type' => 'postnlZone',
-                        'value' => [
-                            "operator" => "=",
-                            "postNLZones" => [
-                                $zone,
+                [
+                    'id'         => $id,
+                    'name'       => $name,
+                    'priority'   => 100,
+                    'conditions' => [
+                        [
+                            'type'  => 'postnlZone',
+                            'value' => [
+                                "operator"    => "=",
+                                "postNLZones" => [
+                                    $zone,
+                                ],
                             ],
                         ],
                     ],
                 ],
             ],
-        ], $context);
+            $context
+        );
+
         $this->logger->info("Shipping rule created", ['Result' => $result]);
 
         return $id;
