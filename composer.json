@@ -1,7 +1,7 @@
 {
     "name": "postnl/shopware6",
     "description": "PostNL",
-    "version": "5.0.1",
+    "version": "5.0.2",
     "type": "shopware-platform-plugin",
     "license": "proprietary",
     "authors": [
