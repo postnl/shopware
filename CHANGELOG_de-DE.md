@@ -1,3 +1,6 @@
+# 5.0.2
+- Ein Problem mit dem Logger wurde behoben, das Shopware 6.7.12 und höher betraf.
+
 # 5.0.1
 - API-Client auf 2.0.14 aktualisiert
 - Ein Problem in der Verwaltung wurde behoben, das die Anzeige von Spalten in der Bestellübersicht verhinderte.

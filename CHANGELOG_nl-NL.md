@@ -1,3 +1,6 @@
+# 5.0.2
+- Probleem met de logger opgelost dat van invloed was op Shopware 6.7.12 en hoger.
+
 # 5.0.1
 - API-client bijgewerkt naar 2.0.14
 - Probleem in de admin opgelost waardoor de kolommen in het besteloverzicht niet correct werden weergegeven
