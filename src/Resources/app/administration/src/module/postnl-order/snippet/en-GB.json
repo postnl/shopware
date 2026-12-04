@@ -179,6 +179,7 @@
         "insurance": "Extra Cover",
         "insurancePlus": "Extra Cover Plus",
         "signature": "Signature on delivery",
+        "deliveryCode": "Deliver code",
         "ageCheck": "Age check",
         "notification": "Notification",
         "trackAndTrace": "Track & Trace",

@@ -312,6 +312,21 @@ class Defaults
 
     // NL->NL, Brievenbuspakje, 48 uurs
     const PRODUCT_MAILBOX_NL_NL_2948 = "59faf97383fb41c9ba18fde481999335";
+
+    // NL->NL, Verzending, verzekerd, bezorgcode
+    const PRODUCT_SHIPMENT_NL_NL_3085_004_020 = '6df10bb508e340a4b96975180e1b8f50';
+
+    // NL->BE, Verzending, verzekerd, bezorgcode
+    const PRODUCT_SHIPMENT_NL_BE_4946_004_020 = '1658038211964ac381e8d56fd6726a9c';
+
+    // BE->BE, Verzending, verzekerd, bezorgcode
+    const PRODUCT_SHIPMENT_BE_BE_4961_004_020 = 'a1681c8201ef4a97b56bd610093b7d9e';
+
+    // BE->NL, Verzending, verzekerd, bezorgcode
+    const PRODUCT_SHIPMENT_BE_NL_4890_004_020 = 'b0a1e3ccfa5942b3831cdc52ca2ab798';
+
+    // Bezorgcode
+    const OPTION_004_020 = "8e34000dbe6940dda727d8814b848c01";
     //endregion
 
     public static function getConstants(): array
