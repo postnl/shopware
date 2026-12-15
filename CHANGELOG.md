@@ -1,3 +1,6 @@
+# 5.0.3
+- Fixed a shipping cost calculation issue affecting Shopware 6.7.11+.
+
 # 5.0.2
 - Fixed a logger issue affecting Shopware 6.7.12+.
 
