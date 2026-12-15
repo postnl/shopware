@@ -1,3 +1,6 @@
+# 5.0.3
+- Ein Problem bei der Berechnung der Versandkosten, das Shopware 6.7.11 und höher betraf, wurde behoben.
+
 # 5.0.2
 - Ein Problem mit dem Logger wurde behoben, das Shopware 6.7.12 und höher betraf.
 

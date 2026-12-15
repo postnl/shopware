@@ -58,13 +58,19 @@
             <argument type="service" id="PostNL\Shopware6\Service\PostNL\Factory\ApiFactory"/>
         </service>
 
-        <service id="PostNL\Shopware6\Service\Shopware\Cart\Delivery\DeliveryCalculator"
-                 decorates="Shopware\Core\Checkout\Cart\Delivery\DeliveryCalculator">
-            <argument type="service" id="Shopware\Core\Checkout\Cart\Price\QuantityPriceCalculator"/>
-            <argument type="service" id="Shopware\Core\Checkout\Cart\Tax\PercentageTaxRuleBuilder"/>
-            <argument type="service" id="PostNL\Shopware6\Service\Shopware\DataExtractor\ShippingMethodDataExtractor"/>
+        <service id="PostNL\Shopware6\Service\Shopware\Cart\Delivery\DeliverySurchargeProcessor">
             <argument type="service" id="PostNL\Shopware6\Service\Shopware\ConfigService"/>
+            <argument type="service" id="PostNL\Shopware6\Service\Shopware\DataExtractor\ShippingMethodDataExtractor"/>
+            <argument type="tagged_iterator" tag="postnl.surcharge_calculator"/>
+            <argument type="service" id="Shopware\Core\Checkout\Cart\Price\QuantityPriceCalculator"/>
+            <tag name="shopware.cart.processor" priority="-6000"/>
         </service>
+
+        <instanceof id="PostNL\Shopware6\Service\Shopware\Cart\Delivery\Surcharge\SurchargeInterface">
+            <tag name="postnl.surcharge_calculator"/>
+        </instanceof>
+
+        <service id="PostNL\Shopware6\Service\Shopware\Cart\Delivery\Surcharge\EveningShipmentSurcharge"/>
 
         <service id="PostNL\Shopware6\Service\Shopware\PluginService">
             <argument type="service" id="Shopware\Core\Framework\Plugin\PluginService"/>
